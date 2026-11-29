@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game master</title>
+<style>
+:root { --bg: #17181c; --card: #212329; --line: rgba(255,255,255,.1); --t1: #ecebe8; --t2: #a3a09a; --red: #ff3340; --ok: #2fd27a; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--t1); font-family: Bahnschrift, "Segoe UI", system-ui, sans-serif; }
+button, input { font: inherit; color: var(--t1); }
+button { background: transparent; border: 1px solid var(--line); border-radius: 8px; height: 36px; padding: 0 12px; cursor: pointer; }
+#login { height: 100%; display: grid; place-content: center; gap: 12px; width: min(340px, 90vw); margin: 0 auto; text-align: center; }
+#login input { height: 52px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); font-size: 22px; text-align: center; }
+#login button { height: 52px; background: var(--red); border: 0; color: #fff; }
+#login p { margin: 0; color: var(--t2); font-size: 14px; min-height: 20px; }
+#app { display: none; height: 100%; grid-template-columns: 1fr 340px; grid-template-rows: auto 1fr; gap: 8px; padding: 8px; }
+.bar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+#talk { height: 56px; min-width: 300px; font-size: 18px; background: var(--card); touch-action: none; user-select: none; }
+#talk.on { background: var(--red); border-color: var(--red); color: #fff; }
+#talk:disabled { opacity: .4; cursor: default; }
+.bar label { display: flex; align-items: center; gap: 6px; font-size: 15px; cursor: pointer; }
+#audioState { font-size: 14px; color: var(--t2); }
+main { position: relative; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px; min-width: 0; min-height: 0; }
+section { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+section.big { position: absolute; inset: 0; z-index: 2; }
+header { flex: none; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 6px 0 12px; font-size: 14px; }
+header i { width: 10px; height: 10px; border-radius: 50%; background: #55575e; flex: none; }
+header i.on { background: var(--ok); }
+header b { font-weight: 500; white-space: nowrap; }
+header span { margin-right: auto; color: var(--t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+header button { height: 28px; font-size: 13px; color: var(--t2); flex: none; }
+.view { position: relative; flex: 1; min-height: 0; background: #000; overflow: hidden; }
+/* miroir de l'écran : même page que sur le PC, en lecture seule */
+.view iframe { position: absolute; left: 50%; top: 50%; width: 1366px; height: 768px; border: 0; pointer-events: none; transform: translate(-50%, -50%) scale(var(--k, .3)); }
+.view img { position: absolute; right: 8px; bottom: 8px; width: 34%; aspect-ratio: 16 / 9; object-fit: cover; background: #000; border: 1px solid rgba(255,255,255,.4); border-radius: 8px; cursor: pointer; display: none; z-index: 1; }
+.view img.live { display: block; }
+.view img.full { inset: 0; width: 100%; height: 100%; aspect-ratio: auto; object-fit: contain; border: 0; border-radius: 0; }
+aside { grid-column: 2; grid-row: 1 / 3; display: flex; min-height: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+aside iframe { flex: 1; width: 100%; border: 0; }
+@media (max-width: 900px) {
+  #app { grid-template-columns: 1fr; height: auto; }
+  main { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: 70vw; }
+  aside { grid-column: 1; grid-row: auto; height: 90vh; }
+}
+</style>
+</head>
+<body>
+<form id="login">
+  <input id="code" type="password" inputmode="numeric" placeholder="Code" autocomplete="off">
+  <button>Entrer et activer le micro</button>
+  <p id="lmsg">Mets un casque pour éviter l'écho.</p>
+</form>
+
+<div id="app">
+  <div class="bar">
+    <button id="talk" disabled>Maintenir pour parler (Espace)</button>
+    <label><input type="checkbox" id="listen" checked> Écouter la salle</label>
+    <span id="audioState"></span>
+  </div>
+  <aside><iframe id="remote" title="Télécommande"></iframe></aside>
+  <main id="grid"></main>
+</div>
+<script src="link.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const SCREENS = { main: 'PC principal', pc1: 'PC énigmes 1', pc2: 'PC énigmes 2', pc3: 'PC énigmes 3' };
+const CAM = { attente: 'caméra pas encore autorisée', refusee: 'caméra refusée', absente: 'pas de caméra', insecure: 'ouvrir la page en https pour la caméra', ok: 'en ligne' };
+let code = '', link = null, state = null, receivedAt = 0, stations = [], mic = null, micMessage = '', talking = false;
+let player = null; // joue le son de la salle
+const frameAt = new Map(); // numéro du PC -> heure de la dernière image
+const post = (url, data) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).then(r => r.json()).catch(() => ({}));
+try { $('#code').value = localStorage.getItem('lc-code') || ''; } catch {}
+
+$('#login').onsubmit = async e => {
+  e.preventDefault(); code = $('#code').value.trim();
+  player = player || LC.player(); // créé pendant le clic, sinon le navigateur refuse le son
+  if (!(await post('/api/control', { code, action: 'check' })).ok) { $('#lmsg').textContent = 'Mauvais code ou serveur éteint'; return; }
+  try { localStorage.setItem('lc-code', code); } catch {}
+  $('#login').style.display = 'none'; $('#app').style.display = 'grid';
+  build(); connect(); openMic();
+};
+
+/* ───────── affichage ───────── */
+function build() {
+  $('#grid').innerHTML = Object.entries(SCREENS).map(([role, name]) => `<section data-role="${role}">
+    <header><i></i><b>${name}</b><span>hors ligne</span><button>Agrandir</button></header>
+    <div class="view"><iframe src="/?dev=1&mirror=1&role=${role}" title="${name}" tabindex="-1"></iframe><img alt="Caméra" title="Cliquer pour agrandir la caméra"></div></section>`).join('');
+  const fit = new ResizeObserver(list => list.forEach(({ target, contentRect: r }) => target.style.setProperty('--k', Math.min(r.width / 1366, r.height / 768))));
+  document.querySelectorAll('.view').forEach(v => fit.observe(v));
+  $('#grid').onclick = e => {
+    if (e.target.tagName === 'IMG') return e.target.classList.toggle('full');
+    const b = e.target.closest('button'); if (!b) return;
+    const target = b.closest('section'), open = !target.classList.contains('big');
+    document.querySelectorAll('section').forEach(s => { const big = open && s === target; s.classList.toggle('big', big); s.querySelector('button').textContent = big ? 'Réduire' : 'Agrandir'; });
+  };
+  $('#remote').src = '/remote?dev=1';
+}
+const stationFor = role => stations.filter(s => s.role === role).at(-1);
+function draw() {
+  for (const role of Object.keys(SCREENS)) {
+    const s = $(`section[data-role="${role}"]`), st = stationFor(role), n = stations.filter(x => x.role === role).length;
+    const cam = st?.activity?.cam || 'attente', fresh = st && Date.now() - (frameAt.get(st.n) || 0) < 5000;
+    s.querySelector('header i').classList.toggle('on', !!st);
+    s.querySelector('header span').textContent = !st ? 'hors ligne' : n > 1 ? `${n} PC ont choisi ce rôle` : cam === 'ok' && !fresh ? 'image en attente…' : CAM[cam];
+    s.querySelector('img').classList.toggle('live', !!fresh);
+  }
+  const main = stationFor('main');
+  $('#talk').disabled = !(mic && main);
+  if ($('#talk').disabled) setTalking(false);
+  $('#audioState').textContent = micMessage || (!main ? 'PC principal hors ligne : personne ne peut t’entendre.'
+    : !main.activity?.mic ? 'La salle peut t’entendre, mais le micro du PC principal est coupé.' : talking ? 'La salle t’entend.' : 'Prêt.');
+}
+setInterval(() => link && draw(), 1000);
+
+/* ───────── serveur : une seule connexion, redistribuée aux miroirs et à la télécommande ───────── */
+const frames = () => [...document.querySelectorAll('#app iframe')];
+const tell = (f, msg) => f.contentWindow?.postMessage(msg, location.origin);
+const fresh = () => ({ dev: 'state', data: { ...state, now: state.now + (Date.now() - receivedAt) } });
+const mirrorOf = role => $(`section[data-role="${role}"] iframe`);
+function connect() {
+  link = LC.connect('gm', {
+    state: s => { state = s; receivedAt = Date.now(); frames().forEach(f => tell(f, fresh())); },
+    cmd: data => frames().forEach(f => tell(f, { dev: 'cmd', data })),
+    stations: list => {
+      stations = list;
+      for (const role of Object.keys(SCREENS)) tell(mirrorOf(role), { dev: 'activity', data: stationFor(role)?.activity || null });
+      draw();
+    },
+    activity: a => {
+      const st = stations.find(s => s.n === a.n); if (!st) return;
+      st.activity = a.data; if (SCREENS[st.role] && stationFor(st.role) === st) tell(mirrorOf(st.role), { dev: 'activity', data: a.data }); draw();
+    },
+    hello: () => sendListen(),
+    denied: () => location.reload(),
+    binary: media,
+  }, code);
+}
+// images des caméras (type 1) et son de la salle (type 2), précédés du numéro du PC
+function media(buffer) {
+  const head = new Uint8Array(buffer, 0, 3), n = head[1] * 256 + head[2], st = stations.find(s => s.n === n);
+  if (!st) return;
+  if (head[0] === 2) { if (st.role === 'main' && !talking && $('#listen').checked) player.push(buffer.slice(3)); return; }
+  if (stationFor(st.role) !== st) return;
+  const img = $(`section[data-role="${st.role}"] img`); if (!img) return;
+  const old = img.src, url = URL.createObjectURL(new Blob([buffer.slice(3)], { type: 'image/jpeg' }));
+  img.onload = () => old.startsWith('blob:') && URL.revokeObjectURL(old);
+  img.src = url;
+  const first = Date.now() - (frameAt.get(n) || 0) >= 5000; frameAt.set(n, Date.now()); if (first) draw();
+}
+addEventListener('message', e => {
+  if (e.origin !== location.origin || e.data?.dev !== 'ready') return;
+  const f = frames().find(x => x.contentWindow === e.source); if (!f) return;
+  if (state) tell(f, fresh());
+  const role = f.closest('section')?.dataset.role;
+  if (role) tell(f, { dev: 'activity', data: stationFor(role)?.activity || null });
+});
+
+/* ───────── ta voix ───────── */
+async function openMic() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    await LC.capture(stream, chunk => talking && link.binary(2, chunk)); // rien ne part tant qu'on ne maintient pas le bouton
+    mic = true; micMessage = '';
+  } catch { micMessage = 'Micro indisponible : autorise-le (page en https ou localhost), puis recharge. Les caméras restent visibles.'; }
+  draw();
+}
+function setTalking(on) {
+  on = on && !!mic && !$('#talk').disabled;
+  if (talking === on) return;
+  talking = on; // pendant qu'on parle, le son de la salle est coupé : pas d'écho
+  $('#talk').classList.toggle('on', on); $('#talk').textContent = on ? 'EN DIRECT dans la salle' : 'Maintenir pour parler (Espace)';
+  draw();
+}
+const sendListen = () => link.send({ t: 'listen', on: $('#listen').checked }); // décoché : le son de la salle n'est plus envoyé
+$('#listen').onchange = sendListen;
+$('#talk').onpointerdown = e => { $('#talk').setPointerCapture(e.pointerId); setTalking(true); };
+$('#talk').onpointerup = $('#talk').onpointercancel = $('#talk').onlostpointercapture = () => setTalking(false);
+addEventListener('keydown', e => {
+  if (e.code === 'Space' && link) { e.preventDefault(); if (!e.repeat) setTalking(true); }
+  if (e.key === 'Escape') document.querySelector('section.big button')?.click();
+});
+addEventListener('keyup', e => { if (e.code === 'Space' && link) { e.preventDefault(); setTalking(false); } });
+addEventListener('blur', () => setTalking(false));
+</script>
+</body>
+</html>

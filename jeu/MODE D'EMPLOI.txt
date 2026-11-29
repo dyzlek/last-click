@@ -1,0 +1,57 @@
+LAST CLICK : les 5 PC (ils peuvent être sur des réseaux différents)
+
+1. Ton PC (projecteur et enceintes)
+   - Double-clic sur LANCER.bat (laisser la fenêtre ouverte).
+     Elle affiche le lien internet et le code (aussi dans lien.txt).
+   - Ouvrir http://localhost:8080, choisir "Main screen". Autoriser la caméra et le micro.
+
+2. Les 3 PC d'énigmes
+   - Ouvrir le lien internet. La première fois, ngrok affiche un avertissement : "Visit Site".
+   - Choisir Computer 1, 2 ou 3 (un différent par PC). Autoriser la caméra.
+   - Si le PC n'est pas passé en plein écran : F11.
+
+3. PC de Maxens (game master)
+   - Ouvrir le lien suivi de /control. Mettre un casque.
+   - Taper le code, "Entrer et activer le micro", autoriser.
+   - Voir les écrans (copie de ce qui s'affiche) et les caméras. Clic sur une caméra = en grand.
+   - Maintenir le bouton (ou la barre Espace) pour parler : la voix sort de ton PC.
+   - La colonne de droite contrôle le jeu (START, BOX, Passer, Débloquer...).
+
+Chrome ou Edge sur tous les PC.
+
+LE FORFAIT NGROK GRATUIT : 1 Go par mois.
+   Compter environ 150 à 200 Mo pour 30 minutes avec le game master connecté.
+   Décocher "Écouter la salle" ou fermer la page game master quand elle ne sert pas.
+
+SANS INTERNET (tous les PC sur le même réseau) : LANCER-LOCAL.bat, puis ouvrir les adresses
+   https://...:8443 affichées. Avertissement "connexion non privée" : Paramètres avancés, Continuer.
+
+Le code du game master est tiré au hasard et gardé dans code.txt (modifiable).
+Mode dev (essayer seul) : http://localhost:8080/dev sur ton PC.
+
+À savoir : les images et le son passent par internet (service ngrok) et ne sont pas enregistrés
+par le jeu. Toute personne qui a le lien peut ouvrir la page tant que la fenêtre est ouverte :
+ne pas le diffuser. Prévenir le professeur et la classe que des caméras sont allumées.
+
+Son et caméras
+   - Tout le son du jeu sort de l'écran principal, même les messages vocaux lancés depuis un PC d'énigmes.
+   - Quand NOVA parle (après les news, puis pendant le jeu), des fenêtres de caméra apparaissent : jusqu'à 30.
+     Écran principal : jusqu'à 8 webcams, au hasard parmi les PC qui ont autorisé la leur. Autres PC : leur propre webcam.
+     Sans webcam, les fenêtres montrent l'œil de NOVA. Il n'y a aucune caméra pendant le diaporama et le réveil de NOVA.
+   - Pour ajouter des webcams : ouvrir le lien sur d'autres PC et choisir "Light".
+   - L'écran principal doit être ouvert en http://localhost:8080 sur le PC qui lance le jeu,
+     jamais avec le lien internet. Rien n'est enregistré.
+   - Demander l'accord du professeur et des élèves avant. Pour ne pas montrer un PC, refuser la caméra sur ce PC
+     (le game master ne le verra plus non plus).
+   - Ne donner le lien internet qu'aux PC du jeu : les rôles n'ont pas de code, et une personne qui a le lien
+     pourrait faire apparaître sa caméra au projecteur.
+   - Essai seul : sur /dev, bouton "Activer ma webcam".
+
+Déroulé automatique
+   - Fin du diaporama : alarme (20 s), breaking news (75 s, avec la télé dans le noir), NOVA (30 s), la Résistance (62 s), puis le jeu. Tout s'enchaîne seul.
+   - La Résistance pirate l'écran, donne les règles, NOVA la repère, puis "3, 2, 1, GO!" lance le chrono.
+   - Dernière minute : le son devient de plus en plus stressant. Pendant les 10 dernières secondes, NOVA compte,
+     avec des chiffres géants sur l'écran principal et les PC "Light" (jamais sur les PC d'énigmes).
+   - Voix des résistants et du décompte (ElevenLabs) : pour les changer, voir atelier/VOIX A FAIRE.txt.
+   - START passe cette scène et lance le jeu tout de suite. "Arrivée" la relance depuis le début.
+   - Avant de commencer, prévenir la classe : scènes qui font peur, sons forts et images qui bougent.

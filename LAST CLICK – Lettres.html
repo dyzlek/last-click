@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LAST CLICK – Letters</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Courier New", monospace; font-weight: bold; color: #1c1c1c; background: #777; }
+  .page { width: 210mm; height: 296.6mm; position: relative; overflow: hidden; background: #fffdf6; margin: 0 auto 6mm; break-after: page; }
+  @media print { body { background: none; } .page { margin: 0; } }
+
+  .red   { --team: #b3261e; --soft: #fbe9e7; }
+  .blue  { --team: #1d4f9e; --soft: #e8f0fc; }
+  .green { --team: #1d7343; --soft: #e6f4ec; }
+
+  .frame { position: absolute; inset: 8mm; border: 1.2mm solid var(--team); outline: .3mm solid var(--team); outline-offset: 1.6mm; }
+  .letter { position: absolute; inset: 14mm 16mm; display: flex; flex-direction: column; }
+
+  header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: .6mm solid #1c1c1c; padding-bottom: 3mm; }
+  .brand { font-family: Stencil, Impact, sans-serif; font-size: 25pt; letter-spacing: 1.5mm; font-weight: normal; }
+  .file { font-family: "OCR A Extended", Consolas, monospace; font-size: 10pt; text-align: right; line-height: 1.5; font-weight: normal; }
+
+  .team { margin-top: 7mm; background: var(--team); color: #fff; font-family: Stencil, Impact, sans-serif; font-weight: normal; font-size: 40pt; letter-spacing: 2.5mm; text-align: center; padding: 3mm 0; }
+
+  .stamp { position: absolute; right: -2mm; top: 55mm; transform: rotate(12deg); border: 1.4mm solid #b3261e; color: #b3261e; font-family: Stencil, Impact, sans-serif; font-weight: normal; font-size: 22pt; padding: 1.5mm 5mm; letter-spacing: 1mm; opacity: .82; border-radius: 2mm; background: rgba(255,253,246,.7); }
+  .green .stamp { color: #8a1c16; border-color: #8a1c16; }
+
+  .text { margin-top: 12mm; font-size: 19pt; line-height: 1.55; }
+  .question { margin: 8mm 0; background: var(--soft); border-left: 3mm solid var(--team); padding: 7mm 8mm; font-size: 28pt; line-height: 1.3; }
+  .question small { display: block; font-family: "OCR A Extended", Consolas, monospace; font-size: 11pt; color: var(--team); letter-spacing: 1mm; margin-bottom: 3mm; font-weight: normal; }
+
+  .lock { display: flex; justify-content: center; align-items: center; gap: 4mm; margin: 2mm 0; }
+  .lock i { width: 24mm; height: 29mm; border: 1mm solid #1c1c1c; border-radius: 3mm; background: linear-gradient(#e4e4e4, #fff 35% 65%, #e4e4e4); }
+  .lock b { font-size: 28pt; }
+  .lock i.btn { border-color: var(--team); border-style: dashed; }
+  .label { text-align: center; font-family: "OCR A Extended", Consolas, monospace; font-size: 12pt; letter-spacing: 1.5mm; margin-top: 2mm; font-weight: normal; }
+
+  ol { list-style: none; counter-reset: step; margin: 7mm 0; }
+  ol li { counter-increment: step; display: flex; gap: 6mm; align-items: center; font-size: 20pt; line-height: 1.3; margin-bottom: 4.5mm; }
+  ol li::before { content: counter(step); flex: 0 0 13mm; height: 13mm; border-radius: 50%; background: var(--team); color: #fff; font-family: Stencil, Impact, sans-serif; font-weight: normal; display: grid; place-items: center; }
+
+  footer { margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm; }
+  .sign { font-family: "Segoe Script", "Bradley Hand ITC", cursive; font-size: 17pt; color: var(--team); white-space: nowrap; }
+  .redacted { display: flex; flex-direction: column; gap: 2mm; align-items: flex-end; }
+  .redacted span { height: 3.5mm; background: #1c1c1c; display: block; }
+  .warning { font-family: "OCR A Extended", Consolas, monospace; font-size: 9.5pt; font-weight: normal; text-align: center; margin-top: 5mm; letter-spacing: .5mm; }
+
+  /* cartes : deux demi-pages à découper */
+  .card { height: 148.3mm; position: relative; background: #111418; color: #f4f4f4; text-align: center; display: flex; flex-direction: column; justify-content: center; align-items: center; border: 6mm solid #fffdf6; }
+  .card::before { content: ""; position: absolute; inset: 5mm; border: .8mm solid var(--glow); }
+  .card h2 { font-family: Stencil, Impact, sans-serif; font-weight: normal; font-size: 24pt; letter-spacing: 3mm; color: var(--glow); }
+  .card p { font-size: 19pt; margin-top: 5mm; line-height: 1.4; }
+  .card .big { font-family: "OCR A Extended", Consolas, monospace; font-weight: normal; color: var(--glow); line-height: 1; margin-top: 4mm; }
+  .cut { position: absolute; left: 0; right: 0; top: 148.3mm; border-top: .4mm dashed #666; z-index: 2; }
+</style>
+</head>
+<body>
+
+<section class="page red">
+  <div class="frame"></div>
+  <div class="letter">
+    <header><div class="brand">THE RESISTANCE</div><div class="file">SECRET LETTER 01<br>TIME: 23:48</div></header>
+    <div class="team">RED TEAM</div>
+    <div class="stamp">TOP SECRET</div>
+    <p class="text">Agent,<br>NOVA locked the <u>wooden box</u>.<br>You can open it.</p>
+    <div class="question"><small>ANSWER THIS QUESTION</small>Which game did Deep Blue play?</div>
+    <div class="lock"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="label">5 LETTERS</div>
+    <p class="text">Inside, you will find three keys.<br>Only one is good.<br><u>Give them to the Blue Team!</u></p>
+    <footer><div class="redacted"><span style="width:60mm"></span><span style="width:42mm"></span></div><div class="sign">The Resistance</div></footer>
+    <div class="warning">NOVA IS WATCHING YOU. BE FAST.</div>
+  </div>
+</section>
+
+<section class="page blue">
+  <div class="frame"></div>
+  <div class="letter">
+    <header><div class="brand">THE RESISTANCE</div><div class="file">SECRET LETTER 02<br>TIME: 23:49</div></header>
+    <div class="team">BLUE TEAM</div>
+    <div class="stamp">TOP SECRET</div>
+    <p class="text">Agent,<br>The <u>big box</u> has two locks.<br>You can open the number lock.</p>
+    <div class="question"><small>ANSWER THIS QUESTION</small>How many million people used ChatGPT in two months?</div>
+    <div class="lock"><i></i><i></i><i></i></div>
+    <div class="label">3 NUMBERS</div>
+    <p class="text">The Red Team has the key. Ask them!<br>Inside the box, there is a secret card.<br><u>The Green Team needs it.</u></p>
+    <footer><div class="redacted"><span style="width:52mm"></span><span style="width:66mm"></span></div><div class="sign">The Resistance</div></footer>
+    <div class="warning">NOVA IS WATCHING YOU. BE FAST.</div>
+  </div>
+</section>
+
+<section class="page green">
+  <div class="frame"></div>
+  <div class="letter">
+    <header><div class="brand">THE RESISTANCE</div><div class="file">SECRET LETTER 03<br>TIME: 23:50</div></header>
+    <div class="team">GREEN TEAM</div>
+    <div class="stamp">TOP SECRET</div>
+    <p class="text">Agent,<br>The <u>safe</u> is NOVA's last wall.<br>Find the code:</p>
+    <ol>
+      <li>Take the year of Turing's question.</li>
+      <li>Delete the zero.</li>
+      <li>Put the numbers from small to big.</li>
+      <li>The last button is in the big box. Ask the Blue Team!</li>
+    </ol>
+    <div class="lock"><i></i><i></i><i></i><b>+</b><i class="btn"></i></div>
+    <div class="label">3 NUMBERS + 1 BUTTON</div>
+    <footer><div class="redacted"><span style="width:70mm"></span><span style="width:38mm"></span></div><div class="sign">The Resistance</div></footer>
+    <div class="warning">NOVA IS WATCHING YOU. BE FAST.</div>
+  </div>
+</section>
+
+<section class="page">
+  <div class="card" style="--glow:#4da3ff">
+    <h2>SECRET CARD</h2>
+    <p>The last button is:</p>
+    <div class="big" style="font-size:130pt">A</div>
+    <p>Tell the Green Team!</p>
+  </div>
+  <div class="cut"></div>
+  <div class="card" style="--glow:#39e27d">
+    <h2>ACCESS CODE</h2>
+    <p>The password is:</p>
+    <div class="big" style="font-size:96pt; letter-spacing:4mm">FREE</div>
+    <p>Say it with the NATO alphabet.<br>Then type it on your computer.</p>
+  </div>
+</section>
+
+</body>
+</html>

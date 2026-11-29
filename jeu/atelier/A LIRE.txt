@@ -1,0 +1,24 @@
+Atelier : fabrique les sons et la vidéo du jeu (Node, ffmpeg et Chrome nécessaires).
+Ce dossier n'est pas accessible depuis le lien internet. Le jeu n'en a pas besoin pour fonctionner.
+
+voix/       fichiers ElevenLabs d'origine
+sources/    enregistrements Wikimedia Commons (voir ../CREDITS.txt)
+morceaux/   phrases découpées
+
+Dans ce dossier, dans l'ordre :
+  node 1-voix.mjs        découpe les voix et ajoute les effets
+  node 2-bruitages.mjs   bruitages et scènes de NOVA
+  node 3-news-son.mjs    son des news et mouvements des bouches
+  node 4-video.mjs       dessin animé sans effet : news-propre.mp4 (environ 2 minutes)
+  node 5-tele.mjs        télé cathodique, VHS et son : vidéos finales (environ 2 minutes)
+  node 6-resistance.mjs  son de la scène de la Résistance (à refaire si ../public/resistance.js change)
+  node 7-tension.mjs     dernière minute et sons de transition (utilise des sons de 1 et 2)
+
+briques.mjs            outils communs à 6 et 7 : voix des résistants et décompte (ElevenLabs si présent, sinon Windows)
+VOIX A FAIRE.txt       textes ElevenLabs facultatifs
+
+Aperçu du dessin animé sans effet : ouvrir news.html et cliquer.
+Réglages de la télé et de la VHS : tele.html. Réglages du son abîmé : 3-news-son.mjs (parties 2 et 6).
+Résultat : ../public/media/ (news.mp4 : 1080p avec le son, pour l'écran principal ; news-mini.mp4 : 720p muet, pour les autres ; news.jpg, voix .mp3) et ../public/media/sfx/ (bruitages).
+Si une voix ou news.mp4 manque, le site utilise la voix de Windows ou les news codées.
+Si un bruitage manque, il n'est pas joué.

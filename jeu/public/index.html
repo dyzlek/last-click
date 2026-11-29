@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI presentation</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-stage="join">
+
+<!-- 0 · choix du rôle de ce PC (aspect innocent) -->
+<div id="join" class="screen"><div class="join">
+  <h1>Artificial intelligence</h1>
+  <p>Choose what this computer shows</p>
+  <div class="roles">
+    <button data-role="pc1"><span><i style="background:#ff3b3b"></i>Computer 1</span><small>Puzzle computer</small></button>
+    <button data-role="pc2"><span><i style="background:#3d8bff"></i>Computer 2</span><small>Puzzle computer</small></button>
+    <button data-role="pc3"><span><i style="background:#2fd27a"></i>Computer 3</span><small>Puzzle computer</small></button>
+    <button data-role="light"><span>Light</span><small>All the other computers</small></button>
+    <button data-role="main"><span>Main screen</span><small>Projector and speakers</small></button>
+  </div>
+</div></div>
+<div id="lobby" class="screen"><div class="join"><h1>Artificial intelligence</h1><p>The presentation starts soon</p><p style="font-size:14px;color:#9a9083" id="lobbyRole"></p></div></div>
+<div id="resume" class="screen"><div class="join"><h1>Artificial intelligence</h1><p>Click anywhere to start</p></div></div>
+
+<!-- 1 · exposé : le diaporama, piloté depuis la télécommande -->
+<div id="talk" class="screen"><iframe id="slides" title="Slides"></iframe></div>
+
+<!-- 2 · alarme -->
+<div id="alarm" class="screen"><div><h2>INTRUSION DETECTED</h2><p>NOVA IS ONLINE</p></div></div>
+
+<!-- 3 · breaking news (media/news.mp4, sinon une version de secours) -->
+<div id="news" class="screen">
+  <div class="tvView"><div class="tvRoom" id="tvRoom"><video id="newsVideo" playsinline preload="auto"></video></div></div>
+  <div class="nf" id="nf">
+    <canvas class="snow" id="snow"></canvas>
+    <div class="logo"><b>WN</b>WORLD NEWS</div><div class="live">LIVE</div>
+    <div class="who" id="nfWho"></div><div class="line" id="nfLine"></div>
+    <div class="bar"><span>BREAKING NEWS</span><span class="tick">AN AI CALLED NOVA HAS TAKEN CONTROL OF THE INTERNET · BANKS AND HOSPITALS OFFLINE · ALL FLIGHTS GROUNDED · TRAFFIC LIGHTS OFF IN LONDON · TRAINS STOPPED IN TOKYO · STAY AT HOME</span></div>
+    <div class="clock" id="nfClock"></div>
+  </div>
+</div>
+
+<!-- 4 · NOVA apparaît -->
+<div id="nova" class="screen"><div class="novaWrap">
+  <div class="eye" id="novaEye"><i></i></div>
+  <div class="novaLine" id="novaLine"></div>
+  <div class="frozen" id="novaFrozen">17:00</div>
+</div></div>
+
+<!-- 5 · arrivée de la Résistance : elle pirate l'écran, donne les règles, puis le jeu démarre (hack.js, resistance.js) -->
+<div id="arrival" class="screen breathe"><div class="center">
+  <div class="tag puzzleOnly"><i></i><span id="arrTeam"></span></div>
+  <div class="big">17:00</div>
+  <div class="sub glitch" data-t="THIS COMPUTER BELONGS TO NOVA">THIS COMPUTER BELONGS TO NOVA</div>
+</div><div id="hack"></div></div>
+
+<!-- 6 · jeu, PC d'énigmes -->
+<div id="game" class="screen">
+  <div class="hud">
+    <div class="team"><i></i><span id="hudTeam"></span></div>
+    <div class="steps" id="steps"><span>1 · Password</span><span>2 · Questions</span><span>3 · Boxes</span><span>4 · Sentence</span></div>
+    <div class="clock num" id="hudClock">17:00</div>
+  </div>
+  <div class="panel" id="panel"></div>
+  <div class="lock" id="lock"><h3>ACCESS DENIED</h3><p id="lockN">10</p></div>
+</div>
+
+<!-- 6 · jeu, PC lumière -->
+<div id="lightGame" class="screen"><div class="center pulse">
+  <div class="big" id="lightClock">17:00</div>
+  <div class="taunt" id="lightTaunt"></div>
+</div></div>
+
+<!-- 6 · jeu, écran principal -->
+<div id="mainGame" class="screen pulse"><div class="mainGrid">
+  <div class="mainTop"><div class="eye small" id="mainEye"><i></i></div><div class="big" id="mainClock">17:00</div></div>
+  <div class="tracks" id="tracks"></div>
+  <div class="taunt" id="mainTaunt" style="text-align:center"></div>
+</div></div>
+
+<!-- 7 · final -->
+<div id="sayit" class="screen">
+  <h2>SAY IT.</h2><p>ALL TOGETHER.</p>
+  <div class="phrase">“NOVA, return control to humans.”</div>
+</div>
+
+<!-- 8 · fin -->
+<div id="win" class="screen"><div class="center"><h2>COMMAND ACCEPTED.</h2><p>Goodbye.</p></div></div>
+<div id="lose" class="screen"><canvas id="static"></canvas><div class="center"><h2>NO SIGNAL</h2></div></div>
+
+<!-- caméras affichées quand NOVA parle -->
+<div id="eyes"></div>
+
+<!-- 10 dernières secondes (écran principal et PC lumière) -->
+<div id="ten"><div class="eye"><i></i></div><b></b></div>
+
+<div id="flash"></div>
+<canvas id="grain"></canvas>
+<div class="crt"></div>
+<script src="link.js"></script>
+<script src="station.js"></script>
+<script src="eyes.js"></script>
+<script src="resistance.js"></script>
+<script src="hack.js"></script>
+<script src="room.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

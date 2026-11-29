@@ -1,0 +1,52 @@
+VOIX ELEVENLABS POUR LA RÉSISTANCE : FAIT, les 3 fichiers sont dans voix/
+
+Ce fichier sert seulement à les refaire. Sans eux, les scripts utilisent la voix anglaise de Windows, déguisée.
+Pour chaque voix : copier tout le texte d'un coup dans ElevenLabs, télécharger le MP3, puis le mettre
+dans le dossier jeu/atelier/voix/ avec exactement le nom indiqué. La coupe entre les phrases est automatique.
+
+Important : garder les <break time="1.5s" />, ils aident à couper (même si ElevenLabs raccourcit les pauses). Si la voix les lit à voix haute,
+choisir un autre modèle ElevenLabs (par exemple Multilingual v2). Ne changer ni les phrases ni leur ordre.
+
+
+1) resistant-a.mp3 : le personnage en vert. Voix basse, pressée, sérieuse.
+
+Listen! We do not have much time. <break time="1.5s" />
+NOVA controls the world. <break time="1.5s" />
+One team, three computers. <break time="1.5s" />
+Level one: find the password. <break time="1.5s" />
+Level three: open the boxes and the safe. <break time="1.5s" />
+Remember our presentation. It helps! <break time="1.5s" />
+Ready?
+
+
+2) resistant-b.mp3 : le personnage en bleu. Une autre voix, plus jeune et nerveuse.
+
+We are the Resistance. <break time="1.5s" />
+But you can stop it. <break time="1.5s" />
+You have seventeen minutes. <break time="1.5s" />
+Level two: answer NOVA's questions. <break time="1.5s" />
+Level four: find the secret sentence. <break time="1.5s" />
+Problem? Say: We need help! <break time="1.5s" />
+NOVA found us! Be quick!
+
+
+3) decompte.mp3 : la même voix que NOVA. Lente et froide (3, 2, 1, GO et les 10 dernières secondes).
+
+Ten. <break time="1.5s" />
+Nine. <break time="1.5s" />
+Eight. <break time="1.5s" />
+Seven. <break time="1.5s" />
+Six. <break time="1.5s" />
+Five. <break time="1.5s" />
+Four. <break time="1.5s" />
+Three. <break time="1.5s" />
+Two. <break time="1.5s" />
+One. <break time="1.5s" />
+Go.
+
+
+Ensuite, dans le dossier jeu/atelier :
+  node 6-resistance.mjs
+  node 7-tension.mjs      (seulement si decompte.mp3 a changé)
+Puis Ctrl+F5 dans le jeu. Si le message « Deux coupes possibles se ressemblent » apparaît, écouter le résultat
+(avec les fichiers actuels, il apparaît pour resistant-b.mp3 : cette coupe a été vérifiée avec les pauses et les durées).

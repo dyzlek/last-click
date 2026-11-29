@@ -1,0 +1,30 @@
+# Secrets : ne jamais les envoyer
+jeu/code.txt
+jeu/lien.txt
+jeu/cert/
+*.pem
+*.key
+.env*
+
+# Le guide contient le lien ngrok fixe
+LAST CLICK – Guide complet.*
+
+# Notes et réglages de ce PC
+.claude/
+CLAUDE.local.md
+
+# Programme téléchargé (facultatif, remplace ngrok)
+jeu/outils/
+
+# Fichiers refaits par les scripts de l'atelier
+jeu/atelier/morceaux/
+jeu/atelier/news.wav
+jeu/atelier/news-propre.mp4
+
+# Divers
+node_modules/
+*.log
+Thumbs.db
+desktop.ini
+.DS_Store
+~$*

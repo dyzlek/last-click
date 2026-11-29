@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>LAST CLICK · mode dev</title>
+<style>
+:root { --bg: #17181c; --card: #212329; --line: rgba(255,255,255,.1); --t1: #ecebe8; --t2: #a3a09a; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--t1); font-family: Bahnschrift, "Segoe UI", system-ui, sans-serif; }
+body { display: grid; grid-template-columns: 1fr 360px; gap: 8px; padding: 8px; }
+main { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 8px; min-width: 0; min-height: 0; }
+section, aside { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+header { flex: none; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 6px 0 12px; font-size: 14px; }
+header i { width: 10px; height: 10px; border-radius: 50%; }
+header b { font-weight: 500; margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+header button { flex: none; }
+.quick { display: grid; gap: 8px; margin-bottom: 12px; }
+.quick button { height: 40px; font-size: 15px; color: var(--t1); }
+.quick .go { background: #ff3340; border-color: #ff3340; color: #fff; }
+button { font: inherit; font-size: 13px; color: var(--t2); background: transparent; border: 1px solid var(--line); border-radius: 6px; height: 28px; padding: 0 9px; cursor: pointer; }
+button:hover { color: var(--t1); }
+button.on { background: var(--t1); border-color: var(--t1); color: #111; }
+.view { position: relative; flex: 1; min-height: 0; background: #000; overflow: hidden; }
+/* chaque écran est rendu en 1366×768 (PC du lycée) puis réduit à la taille de la case */
+.view iframe { position: absolute; left: 50%; top: 50%; width: 1366px; height: 768px; border: 0; transform: translate(-50%, -50%) scale(var(--k, .3)); }
+section.big { position: absolute; inset: 0; z-index: 2; }
+aside iframe { flex: 1; width: 100%; border: 0; }
+.help { padding: 4px 14px 12px; overflow: auto; font-size: 14px; line-height: 1.5; color: var(--t2); }
+.help p { margin: 0 0 8px; }
+.help b { color: var(--t1); font-weight: 500; }
+.help a { color: var(--t1); }
+</style>
+</head>
+<body>
+<main id="grid"></main>
+<aside>
+  <header><b>Télécommande (code __CODE__)</b></header>
+  <iframe id="remote" title="Télécommande"></iframe>
+</aside>
+
+<script src="/link.js"></script>
+<script>
+const SCREENS = [['main', 'Écran principal', '#ecebe8'], ['pc1', 'PC énigmes 1', '#ff3b3b'], ['pc2', 'PC énigmes 2', '#3d8bff'],
+  ['pc3', 'PC énigmes 3', '#2fd27a'], ['light', 'PC lumière (en option)', '#a3a09a']];
+const grid = document.getElementById('grid');
+grid.innerHTML = SCREENS.map(([role, name, color]) => `<section data-role="${role}">
+  <header><i style="background:${color}"></i><b>${name}</b>${role === 'main' ? '<button class="snd on">Son</button>' : ''}<button class="zoom">Agrandir</button></header>
+  <div class="view"><iframe src="/?dev=1&role=${role}" title="${name}" allow="autoplay"></iframe></div></section>`).join('') +
+  `<section><header><b>Aide-mémoire</b></header><div class="help">
+    <div class="quick"><button class="go" data-quick="start">▶ Aller directement au jeu</button><button data-quick="reset">Recommencer à zéro</button><button id="cam">Activer ma webcam (scènes de NOVA)</button></div>
+    <p>Sur l'écran d'attente, il n'y a rien à cliquer : lance une étape d'abord.</p>
+    <p><b>Niveau 1</b> : TURING</p>
+    <p><b>Niveau 2</b> :<br>Alan Turing asked it in 1950.<br>Deep Blue won the game.<br>The game was Go.</p>
+    <p><b>Niveau 3</b> : FREE (après le bouton BOX)</p>
+    <p><b>Niveau 4</b> : NOVA, RETURN CONTROL TO HUMANS.</p>
+    <p>« Passer ▶ » dans la télécommande fait avancer la classe.<br>Échap ferme un écran agrandi.</p>
+    <p>Ici, ta webcam remplace celle de tous les PC. L'image reste sur ce PC. Pour essayer les vraies caméras et la voix : <a href="/control" target="_blank">game master</a> et <a href="/" target="_blank">un PC de la salle</a> dans deux onglets.</p>
+  </div></section>`;
+
+// la télécommande s'ouvre sans demander le code (cette page n'est servie qu'à ce PC)
+const code = '__CODE__';
+try { localStorage.setItem('lc-code', code); } catch {}
+document.getElementById('remote').src = '/remote?dev=1';
+
+// webcam d'essai, lue directement par les vignettes (eyes.js) : elle ne passe pas par le serveur
+window.lcCam = null;
+document.getElementById('cam').onclick = async e => {
+  const b = e.currentTarget;
+  if (window.lcCam) { window.lcCam.getTracks().forEach(t => t.stop()); window.lcCam = null; b.textContent = 'Activer ma webcam (scènes de NOVA)'; return; }
+  try { window.lcCam = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 } } }); b.textContent = 'Couper ma webcam'; }
+  catch { b.textContent = 'Webcam refusée ou absente'; }
+};
+
+// une seule connexion au serveur, redistribuée à toutes les vignettes
+let state = null, receivedAt = 0;
+const frames = () => [...document.querySelectorAll('iframe')];
+const tell = (f, msg) => f.contentWindow.postMessage(msg, location.origin);
+// l'heure du serveur est recalée pour les vignettes qui se (re)chargent plus tard
+const fresh = () => ({ dev: 'state', data: { ...state, now: state.now + (Date.now() - receivedAt) } });
+LC.connect('dev', {
+  state: s => { state = s; receivedAt = Date.now(); frames().forEach(f => tell(f, fresh())); },
+  cmd: data => frames().forEach(f => tell(f, { dev: 'cmd', data })),
+});
+addEventListener('message', e => {
+  if (e.origin !== location.origin || e.data?.dev !== 'ready') return;
+  const f = frames().find(x => x.contentWindow === e.source); if (!f) return;
+  if (f.closest('section')?.querySelector('.snd.on')) tell(f, { dev: 'sound', on: true });
+  if (state) tell(f, fresh());
+});
+
+grid.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.quick) return fetch('/api/control', { method: 'POST', body: JSON.stringify({ code, action: b.dataset.quick }) });
+  const s = b.closest('section');
+  if (b.classList.contains('snd')) tell(s.querySelector('iframe'), { dev: 'sound', on: b.classList.toggle('on') });
+  if (b.classList.contains('zoom')) zoom(s.classList.contains('big') ? null : s);
+});
+function zoom(target) {
+  document.querySelectorAll('section').forEach(s => { s.classList.toggle('big', s === target);
+    const b = s.querySelector('.zoom'); if (b) b.textContent = s === target ? 'Réduire' : 'Agrandir'; });
+}
+addEventListener('keydown', e => e.key === 'Escape' && zoom(null));
+
+const fit = new ResizeObserver(list => list.forEach(({ target, contentRect: r }) => target.style.setProperty('--k', Math.min(r.width / 1366, r.height / 768))));
+document.querySelectorAll('.view').forEach(v => fit.observe(v));
+</script>
+</body>
+</html>

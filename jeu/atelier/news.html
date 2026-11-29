@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>World News (SVG)</title>
+<style>html, body { margin: 0; height: 100%; background: #000; overflow: hidden; } svg { display: block; width: 100vw; height: 100vh; } text { font-family: "Arial Black", Arial, sans-serif; }</style>
+</head>
+<body>
+<!-- Dessin animé en papier découpé, tout en SVG. Chaque image est calculée à partir du temps t : renderAt(t).
+     Ouvrir ce fichier : clic = lecture avec le son. 4-video.mjs en fait la vidéo news.mp4. -->
+<svg id="svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="cut" x="-15%" y="-15%" width="130%" height="135%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.4" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feDropShadow in="d" dx="2.5" dy="3.5" stdDeviation="1.8" flood-color="#000" flood-opacity=".42"/>
+    </filter>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="16"/></filter>
+    <radialGradient id="vig" cx=".5" cy=".45" r=".75"><stop offset=".6" stop-opacity="0"/><stop offset="1" stop-opacity=".5"/></radialGradient>
+    <radialGradient id="redg"><stop offset="0" stop-color="#ff2030" stop-opacity=".75"/><stop offset="1" stop-color="#ff2030" stop-opacity="0"/></radialGradient>
+    <clipPath id="scr"><rect x="0" y="0" width="420" height="270" rx="6"/></clipPath>
+    <clipPath id="tick"><rect x="352" y="664" width="928" height="56"/></clipPath>
+    <g id="papers"></g>
+  </defs>
+  <g id="scene"></g>
+</svg>
+<script src="news-data.js"></script>
+<script>
+const N = window.NEWS, c = N.cues, scene = document.getElementById('scene'), papers = document.getElementById('papers');
+const { sin, cos, PI, floor, min, max, abs } = Math;
+const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), lerp = (a, b, x) => a + (b - a) * clamp(x), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const pop = x => { x = clamp(x); return x >= 1 ? 1 : 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2; }; // arrive avec un petit rebond
+const hash = i => { const v = sin(i * 127.1 + 11.7) * 43758.5453; return v - floor(v); };
+
+/* ───── papier : une texture de fibres posée sur chaque couleur ───── */
+const grain = (() => {
+  const k = document.createElement('canvas'); k.width = k.height = 256; const g = k.getContext('2d'); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 5200; i++) { g.fillStyle = r() < .5 ? `rgba(255,255,255,${r() * .13})` : `rgba(0,0,0,${r() * .12})`; g.fillRect(r() * 256, r() * 256, 1 + r() * 1.6, 1 + r() * 1.6); }
+  for (let i = 0; i < 150; i++) { g.strokeStyle = r() < .5 ? `rgba(255,255,255,${r() * .16})` : `rgba(0,0,0,${r() * .12})`; g.lineWidth = .7; const x = r() * 256, y = r() * 256, a = r() * 6.3, l = 5 + r() * 14; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + cos(a) * l, y + sin(a) * l, x + cos(a + .8) * l * 1.6, y + sin(a + .8) * l * 1.6); g.stroke(); }
+  return k.toDataURL();
+})();
+const made = new Set();
+function P(color) {
+  const id = 'p' + color.slice(1);
+  if (!made.has(id)) { made.add(id); papers.insertAdjacentHTML('beforeend', `<pattern id="${id}" width="256" height="256" patternUnits="userSpaceOnUse"><rect width="256" height="256" fill="${color}"/><image href="${grain}" width="256" height="256"/></pattern>`); }
+  return `url(#${id})`;
+}
+/* ───── formes ───── */
+const R = (x, y, w, h, f, rx = 0, e = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f[0] === '#' ? P(f) : f}" ${e}/>`;
+const O = (x, y, a, b, f, e = '') => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f[0] === '#' ? P(f) : f}" ${e}/>`;
+const D = (d, f, e = '') => `<path d="${d}" fill="${f[0] === '#' ? P(f) : f}" ${e}/>`;
+const L = (d, col, w, e = '') => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${e}/>`;
+const G = (tr, s, e = '') => `<g transform="${tr}" ${e}>${s}</g>`;
+const CUT = s => `<g filter="url(#cut)">${s}</g>`;
+const T = (s, x, y, size, f = '#fff', a = 'middle', e = '') => `<text x="${x}" y="${y}" font-size="${size}" fill="${f}" text-anchor="${a}" ${e}>${s}</text>`;
+const cam = (x, y, z, s) => G(`translate(640 360) scale(${z.toFixed(4)}) translate(${(-x).toFixed(2)} ${(-y).toFixed(2)})`, s);
+
+function eye(x, y, s, look = 0) { // l'œil de NOVA
+  return G(`translate(${x} ${y}) scale(${s})`, `<circle r="150" fill="url(#redg)"/>` + CUT(O(0, 0, 100, 100, '#2a060b') + O(0, 0, 84, 84, '#7c0d18')) + CUT(O(look * 8, 0, 62, 62, '#d81a2b')) + CUT(O(look * 14, 0, 34, 34, '#ff6a5c')) + O(look * 18, 0, 13, 13, '#fff4ea') + O(look * 18 - 22, -26, 8, 5, '#ffc9c0'));
+}
+
+/* ───── bouches ───── */
+const talkers = { P: 'anchor', R: 'reporter' };
+function mouthOf(letter, t) {
+  for (const id in N.mouth) if (id[0] === letter && t >= c[id].a && t < c[id].z) return +N.mouth[id][floor((t - c[id].a) * 12)] || 0;
+  return 0;
+}
+function mouth(m, sad) {
+  const dark = '#3b0f14';
+  if (m === 1) return O(0, -131, 11, 5, dark);
+  if (m === 2) return O(0, -130, 16, 10, dark) + O(0, -124, 9, 4, '#d9626b');
+  if (m === 3) return D('M-21,-141 Q0,-146 21,-141 Q22,-113 0,-112 Q-22,-113 -21,-141Z', dark) + R(-15, -141, 30, 7, '#ffffff', 2) + O(0, -118, 12, 5.5, '#d9626b');
+  if (m === 4) return O(0, -129, 9, 12, dark);
+  if (m === 5) return R(-19, -137, 38, 14, dark, 7) + R(-15, -135, 30, 9.5, '#ffffff', 3);
+  return L(sad ? 'M-15,-126 Q0,-137 15,-126' : 'M-14,-131 Q0,-126 14,-131', dark, 3.4);
+}
+
+/* ───── personnage : grosse tête, yeux qui se touchent, corps en papier ───── */
+function guy(o) {
+  const { x = 0, y = 0, s = 1, skin = '#f2c9a1', coat = '#3b6ea5', legs = '#2b2f3a', m = 0, look = [0, 0], brow = 0, sad = false, wide = 1, aL = 18, aR = 18, tilt = 0, bob = 0, hair = '', hat = '', body = '', face = '', hold = '', holdL = '', glove = skin, seed = 1, t = 0, flip = 1, noLegs = false, blinkOff = false } = o;
+  const blink = !blinkOff && ((t + hash(seed) * 4) % 3.6) < .17;
+  const arm = (side, a, item) => G(`translate(${side * 47} -98) rotate(${-side * a})`, CUT(R(-14, -8, 28, 72, coat, 13)) + CUT(O(0, 66, 15, 14, glove)) + (item ? G('translate(0 68)', item) : ''));
+  const eyeball = side => {
+    const ex = side * 24.5, ey = -178;
+    if (blink) return G(`rotate(${side * 5} ${ex} ${ey})`, O(ex, ey, 25, 28 * wide, skin) + L(`M${ex - 21},${ey + 3} Q${ex},${ey + 9} ${ex + 21},${ey + 3}`, '#6d4a38', 3));
+    return G(`rotate(${side * 5} ${ex} ${ey})`, O(ex, ey, 25, 28 * wide, 'white', 'stroke="rgba(0,0,0,.15)" stroke-width="1"')) + `<circle cx="${ex - side * 7 + look[0] * 10}" cy="${ey + 2 + look[1] * 10}" r="${wide > 1.05 ? 3.6 : 4.8}" fill="#111"/>`;
+  };
+  const br = side => G(`translate(${side * 25} ${-214 - (wide - 1) * 40}) rotate(${side * brow})`, R(-17, -4, 34, 7, o.browCol || '#4a3222', 3));
+  return G(`translate(${x} ${y + bob}) scale(${s * flip} ${s})`,
+    O(0, 2 - bob / s, 66, 9, '#00000033') +
+    (noLegs ? '' : CUT(R(-44, -34, 88, 28, legs, 6)) + CUT(O(-25, -3, 29, 10, '#1a1a1e') + O(25, -3, 29, 10, '#1a1a1e'))) +
+    arm(-1, aL, holdL) +
+    CUT(D('M-46,-122 Q0,-134 46,-122 Q62,-70 58,-18 Q0,-8 -58,-18 Q-62,-70 -46,-122Z', coat)) + body + arm(1, aR, hold) +
+    G(`rotate(${tilt} 0 -115)`, CUT(O(0, -172, 83, 72, skin)) + (hair ? CUT(hair) : '') + CUT(eyeball(-1) + eyeball(1)) + br(-1) + br(1) + mouth(m, sad) + face + (hat ? CUT(hat) : '')));
+}
+const HAIR = {
+  quiff: col => D('M-84,-176 C-98,-236 -66,-276 -16,-262 C18,-292 98,-272 88,-178 C78,-204 66,-214 46,-216 C8,-206 -34,-236 -62,-212 Q-76,-202 -84,-176Z', col) + D('M-40,-250 C-8,-268 44,-264 62,-240 C30,-250 -6,-250 -40,-250Z', '#f6efe0', 'opacity=".5"'),
+  messy: col => D('M-84,-172 L-92,-206 L-76,-204 L-82,-236 L-56,-228 L-52,-260 L-28,-240 L-12,-268 L6,-242 L30,-262 L38,-238 L64,-246 L62,-222 L88,-218 L80,-200 L86,-172 Q66,-216 30,-218 Q-40,-222 -62,-206 Q-78,-194 -84,-172Z', col),
+  long: col => D('M-86,-120 C-112,-250 -40,-262 0,-256 C40,-262 112,-250 86,-120 L66,-128 C84,-190 62,-216 26,-222 C-20,-214 -84,-206 -66,-128Z', col),
+  bun: col => O(0, -256, 28, 24, col) + D('M-83,-176 C-82,-268 82,-268 83,-176 C60,-222 -60,-222 -83,-176Z', col),
+  bowl: col => D('M-85,-168 C-92,-268 92,-268 85,-168 L74,-206 L-74,-206Z', col),
+};
+const HAT = {
+  beanie: (a, b) => D('M-83,-196 C-80,-276 80,-276 83,-196Z', a) + R(-88, -210, 176, 22, b, 9) + O(0, -262, 15, 14, b),
+  cap: a => D('M-80,-198 C-76,-268 76,-268 80,-198Z', a) + D('M20,-206 Q110,-212 120,-192 L30,-194Z', a),
+  helmet: a => D('M-86,-200 C-82,-282 82,-282 86,-200Z', a) + R(-98, -208, 196, 14, a, 7) + R(-9, -262, 18, 56, '#ffffff', 6, 'opacity=".5"'),
+  pilot: () => D('M-92,-214 Q0,-272 92,-214 L80,-196 L-80,-196Z', '#1f2b4d') + R(-80, -208, 160, 14, '#10182e', 5) + O(0, -224, 11, 9, '#e8bb3a'),
+};
+const tie = col => CUT(D('M-9,-122 L9,-122 L6,-110 L13,-50 L0,-36 L-13,-50 L-6,-110Z', col));
+const suit = (shirt, tieCol) => CUT(D('M-24,-124 L24,-124 L0,-58Z', shirt)) + tie(tieCol);
+const mic = CUT(R(-5, -18, 10, 46, '#23252b', 4) + R(-17, -42, 34, 26, '#c8102e', 4)) + T('WN', 0, -23, 15) + CUT(O(0, -56, 14, 16, '#3a3d45'));
+const phone = scr => CUT(R(-17, -54, 34, 60, '#1b1c21', 6)) + R(-13, -48, 26, 46, scr, 2);
+
+/* ───── les trois rôles ───── */
+const anchor = (t, o = {}) => guy({ skin: '#f3c8a0', coat: '#22345f', browCol: '#8d8577', hair: HAIR.quiff('#cfc7b4'), body: suit('#f4f1ea', '#c8102e'), m: mouthOf('P', t), seed: 3, t, noLegs: true,
+  face: D('M-26,-146 Q-12,-158 0,-151 Q12,-158 26,-146 Q12,-143 0,-146 Q-12,-143 -26,-146Z', '#a79d89') + (o.sweat ? [0, 1, 2].map(i => { const k = (t * .6 + i / 3) % 1; return D(`M${[-62, 60, -40][i]},${-214 + k * 70} q6,10 0,15 q-6,-5 0,-15Z`, '#8fd3f5', `opacity="${1 - k * .6}"`); }).join('') : ''), ...o });
+const reporter = (t, o = {}) => guy({ skin: '#e9b98c', coat: '#c79a55', legs: '#3d4658', hair: HAIR.messy('#5a3620'), m: mouthOf('R', t), seed: 8, t, aR: 128, hold: G('rotate(188) translate(0 6)', mic),
+  body: CUT(D('M-42,-124 Q0,-104 42,-124 L46,-106 Q0,-86 -46,-106Z', '#2f7f79') + R(-34, -108, 17, 48, '#2f7f79', 4)) + R(-2, -90, 4, 66, '#8d6a35', 1) + O(13, -74, 4, 4, '#6b4e24') + O(13, -50, 4, 4, '#6b4e24'),
+  face: L('M80,-176 q10,14 -2,30', '#1c1c20', 4) + O(81, -176, 9, 11, '#1c1c20'), ...o });
+const worker = (t, o = {}) => guy({ skin: '#a9744a', coat: '#ee7a1c', legs: '#2d3e63', hat: HAT.helmet('#f5c518'), seed: 21, t, browCol: '#2a1a10',
+  body: R(-58, -86, 116, 13, '#e8f06a', 2) + R(-59, -52, 118, 13, '#e8f06a', 2) + R(-7, -122, 5, 104, '#b85808', 1), ...o });
+const CROWD = [['#f2c9a1', '#7b4fa3', () => HAIR.long('#2c1c14')], ['#8a5a3b', '#2f8f5b', () => HAIR.bowl('#17120f')], ['#f5d3b3', '#d94f4f', () => HAIR.bun('#d39b3a')], ['#c98f62', '#3a7bd5', null, () => HAT.beanie('#e0a526', '#b5452c')], ['#f0c49c', '#4b5563', null, () => HAT.cap('#2d6a4f')], ['#6f4630', '#e38b29', () => HAIR.messy('#14100d')], ['#f3cfae', '#159a9c', () => HAIR.messy('#b5522b')]];
+const extra = (i, t, o = {}) => { const [skin, coat, hair, hat] = CROWD[i % CROWD.length]; return guy({ skin, coat, hair: hair ? hair() : '', hat: hat ? hat() : '', seed: i + 40, t, ...o }); };
+
+/* ───── décors ───── */
+const skyline = (() => { let s = ''; for (let i = 0; i < 15; i++) { const h = 110 + hash(i) * 190, w = 78 + hash(i + 50) * 34, x = i * 92 - 30; let k = R(x, 470 - h, w, h + 60, ['#1b2a52', '#223463', '#18244a'][i % 3]); for (let a = 0; a < 3; a++) for (let b = 0; b < floor(h / 34); b++) if (hash(i * 31 + a * 7 + b) > .45) k += R(x + 13 + a * 22, 484 - h + b * 32, 10, 15, '#f3d27a'); s += CUT(k); } return () => s; })();
+function studio(t, o = {}) {
+  const red = o.red || 0, scr = o.screen || (() => R(0, 0, 420, 270, '#16356e') + CUT(O(210, 135, 92, 92, '#2f78c4') + D('M150,100 q40,-40 66,-12 q-6,30 -32,34 q-10,26 -30,18Z M222,130 q44,-22 62,6 q-10,50 -40,56 q-26,-26 -22,-62Z', '#58b368')) + T('WORLD NEWS', 210, 254, 22));
+  return R(-200, -100, 1700, 900, '#101b3a') + skyline() + `<rect x="-200" y="-100" width="1700" height="900" fill="#c00818" opacity="${red * .38}"/>` +
+    [0, 1, 2].map(i => CUT(R(60 + i * 560, -60, 26, 620, '#c8102e'))).join('') +
+    G('translate(742 96)', CUT(R(-14, -14, 448, 298, '#0b0d14', 10)) + G('', scr(t), 'clip-path="url(#scr)"')) +
+    G('translate(420 0)', anchor(t, { x: 0, y: 598, s: 1.45, bob: abs(sin(t * 5)) * (mouthOf('P', t) ? -4 : 0), tilt: sin(t * 2.1) * 2, aL: 34, aR: 34, ...(o.anchor || {}) })) + (o.before || '') +
+    CUT(D('M-120,520 L1400,520 L1400,548 L-120,548Z', '#e9e4d8')) + CUT(D('M-60,546 L1340,546 L1290,800 L-10,800Z', '#a50e24')) + CUT(O(420, 630, 78, 60, '#f4f1ea')) + T('WN', 420, 645, 44, '#a50e24') +
+    G('translate(640 508)', CUT(R(-20, -34, 40, 44, '#ffffff', 5)) + L('M20,-26 q20,10 0,24', '#fff', 6) + T('WN', 0, -6, 15, '#c8102e')) + CUT(D('M205,508 l104,-8 l9,20 l-112,4Z', '#ffffff')) + (o.after || '');
+}
+const board = (t, from) => { // panneau des départs
+  const rows = [['LONDON', '10:20'], ['TOKYO', '10:45'], ['NEW YORK', '11:05'], ['PARIS', '11:30'], ['CAIRO', '11:50'], ['SYDNEY', '12:15']];
+  return rows.map(([a, b], i) => { const off = t > from + i * .13; return R(14, 58 + i * 46, 692, 40, '#1d2129', 4) + T(b, 34, 87 + i * 46, 25, '#f4c542', 'start') + T(a, 180, 87 + i * 46, 25, '#ffffff', 'start') + T(off ? 'CANCELLED' : 'ON TIME', 690, 87 + i * 46, 25, off ? '#ff4550' : '#4ade80', 'end'); }).join('');
+};
+const plane = (x, y, s, col) => G(`translate(${x} ${y}) scale(${s})`, CUT(D('M-190,-18 L-232,-96 L-196,-96 L-150,-30Z', col)) + CUT(D('M-200,-30 Q-210,10 -160,14 L150,14 Q214,8 208,-12 Q196,-40 140,-40 L-180,-40Z', '#f4f1ea')) + R(-196, -12, 396, 9, col) +
+  [...Array(9)].map((_, i) => O(-130 + i * 30, -25, 7, 8, '#3c5a85')).join('') + D('M160,-38 q36,2 42,20 l-40,0Z', '#3c5a85') + CUT(D('M-30,0 L60,0 L-40,66 L-84,66Z', '#c9c4b8')) + CUT(O(18, 34, 34, 15, col)) + O(-70, 26, 11, 11, '#222') + O(120, 26, 11, 11, '#222'));
+function hall(t, o = {}) {
+  const wins = [0, 1, 2, 3].map(i => CUT(R(-120 + i * 390, 90, 366, 300, '#8cc4e8', 4)) + CUT(D(`M${-120 + i * 390},350 l366,0 l0,40 l-366,0Z`, '#8d939c'))).join('');
+  const people = [0, 1, 2, 3, 4, 5].map(i => extra(i, t, { x: 90 + i * 225 + (i % 2 ? 40 : 0), y: 506 + (i % 2) * 16, s: .5, look: [sin(t + i), .2], sad: true, brow: 14, aL: i % 3 ? 20 : 100 + sin(t * 9 + i) * 14, bob: abs(sin(t * 3 + i * 2)) * -4, holdL: i % 3 ? '' : G('rotate(180)', phone('#d81a2b')) })).join('');
+  return R(-200, -100, 1700, 900, '#d8d4c8') + wins + G('translate(0 -4)', plane(250, 340, .62, '#2a7fc1') + plane(930, 336, .62, '#d9822b')) + [0, 1, 2, 3, 4].map(i => CUT(R(-140 + i * 390, 60, 26, 420, '#f4f1ea'))).join('') +
+    CUT(R(-200, -100, 1700, 178, '#4a5568')) + CUT(R(470, 20, 360, 62, '#f4c542', 6)) + T('GATES 1 – 24', 650, 63, 34, '#1b1c21') + R(-200, 474, 1700, 400, '#a9a597') + [0, 1, 2, 3, 4, 5, 6].map(i => D(`M${-150 + i * 260},474 l120,0 l-60,330 l-160,0Z`, '#b7b3a5')).join('') +
+    (o.noPeople ? '' : people) + (o.front || '');
+}
+
+/* ───── les plans ───── */
+const shots = [
+  [0, t => { // générique
+    const k = smooth(t / 1.4), spin = t * 60, title = pop((t - 1.1) / .4), sub = pop((t - 3.5) / .3);
+    let rays = ''; for (let i = 0; i < 14; i++) rays += D(`M640,330 L${640 + 1000 * cos((i / 14) * 2 * PI + t * .18)},${330 + 1000 * sin((i / 14) * 2 * PI + t * .18)} L${640 + 1000 * cos((i / 14) * 2 * PI + .22 + t * .18)},${330 + 1000 * sin((i / 14) * 2 * PI + .22 + t * .18)}Z`, '#1c3a7a');
+    const land = i => G(`translate(${((i * 140 + spin * 1.6) % 560) - 280} ${[-50, 40, -10, 70][i]})`, D(['M-60,-30 q50,-50 90,-10 q10,40 -30,50 q-50,20 -60,-40Z', 'M-40,-50 q60,-10 70,40 q-20,70 -50,60 q-40,-40 -20,-100Z', 'M-70,0 q40,-60 110,-20 q40,40 -30,44 q-60,6 -80,-24Z', 'M-30,-20 q50,-20 60,20 q-30,30 -60,-20Z'][i], '#5fb56a'));
+    return R(0, 0, 1280, 720, '#122a5c') + rays + G(`translate(640 ${lerp(720, 300, k)}) scale(${lerp(.4, 1.12, k)})`, CUT(O(0, 0, 170, 170, '#2f7fcf')) + `<clipPath id="gl"><circle r="168"/></clipPath><g clip-path="url(#gl)">${CUT([0, 1, 2, 3].map(land).join(''))}</g>` + L(`M-230,40 Q0,130 230,-40`, '#f4c542', 12)) +
+      (t > 1.1 ? G(`translate(640 490) scale(${title})`, CUT(R(-380, -52, 760, 98, '#f4f1ea', 6)) + T('WORLD NEWS', 0, 24, 76, '#122a5c')) : '') +
+      (t > 3.5 ? G(`translate(640 600) rotate(-2) scale(${sub})`, CUT(R(-310, -44, 620, 82, '#c8102e', 6)) + T('BREAKING NEWS', 0, 17, 56)) : '');
+  }],
+  [5.2, t => cam(640, 360, 1 + (t - 5.2) * .012, studio(t, { anchor: { aR: t > c.P2.a && t < c.P2.z ? 80 + sin(t * 8) * 18 : 34, brow: 8 } }))],
+  [c.P3.a - .15, t => { const k = t - c.P3.a; return cam(lerp(640, 720, smooth(k / 2)), lerp(360, 330, smooth(k / 2)), lerp(1.06, 1.24, smooth(k / 2)), studio(t, { screen: () => R(0, 0, 420, 270, '#1a0508') + eye(210, 128, k > .68 ? 1.02 * pop((k - .68) / .35) : .01, sin(t * 1.3)) + (k > .68 ? T('NOVA', 210, 258, 30, '#ff5a5a') : ''), anchor: { look: k > .6 ? [.8, -.3] : [0, 0], wide: k > .9 ? 1.12 : 1, brow: k > .6 ? 8 : 6, sad: true } })); }],
+  [c.P4.a - .25, t => { // Internet
+    const k = t - c.P4.a, pts = [...Array(12)].map((_, i) => [640 + cos(i / 12 * 2 * PI + .3) * (i % 2 ? 470 : 310), 300 + sin(i / 12 * 2 * PI + .3) * (i % 2 ? 235 : 160)]);
+    const on = i => k > .5 + (i * 5 % 12) * .1;
+    return R(0, 0, 1280, 720, '#15224a') + cam(640, 330, 1 + k * .03, pts.map((p, i) => L(`M640,300 L${p}`, on(i) ? '#ff3340' : '#5d8fe0', 7) + L(`M${p} L${pts[(i + 2) % 12]}`, on(i) ? '#a91523' : '#33549a', 4)).join('') +
+      pts.map((p, i) => G(`translate(${p}) rotate(${sin(t * 3 + i) * 5}) scale(${on(i) ? 1.12 : 1})`, i % 3 === 0 ? CUT(R(-46, -36, 92, 60, '#2b2f3a', 6) + D('M-58,24 L58,24 L66,38 L-66,38Z', '#8d939c')) + R(-39, -30, 78, 47, on(i) ? '#e02434' : '#8fd0ff', 3) : i % 3 === 1 ? CUT(R(-22, -40, 44, 80, '#2b2f3a', 8)) + R(-17, -32, 34, 62, on(i) ? '#e02434' : '#b4f0c0', 3) : CUT(R(-32, -44, 64, 88, '#59627a', 5)) + [0, 1, 2].map(q => R(-25, -36 + q * 26, 50, 17, '#39405a', 3) + O(15, -27 + q * 26, 5, 5, on(i) ? '#ff3340' : '#4ade80')).join(''))).join('') + eye(640, 300, .95 + sin(t * 5) * .025, sin(t * 2)));
+  }],
+  [c.P5.a - .3, t => { const k = t - c.P5.a; // banque
+    return cam(640, 350, 1.02 + max(0, k + .3) * .04, R(-100, -100, 1500, 900, '#9ed2ee') + CUT(O(230, 120, 90, 34, '#ffffff') + O(300, 100, 70, 36, '#ffffff')) + R(-100, 520, 1500, 300, '#8a8f98') + CUT(D('M300,230 L640,80 L980,230Z', '#d9cfb4')) + CUT(R(330, 228, 620, 300, '#eee5cc')) + [0, 1, 2, 3, 4].map(i => CUT(R(362 + i * 126, 240, 44, 284, '#cfc4a5', 6))).join('') + T('BANK', 640, 200, 62, '#6b5a2c') +
+      G('translate(930 560)', CUT(R(-80, -220, 160, 236, '#39507e', 8)) + R(-58, -198, 116, 80, '#14060a', 4) + eye(0, -158, .33, sin(t * 2)) + R(-50, -100, 100, 11, '#111111', 4) + [0, 1, 2, 3, 4, 5].map(i => { const q = (t * .9 + i / 6) % 1; return G(`translate(${-120 * q * (1 + hash(i)) + (i % 2) * 160 * q} ${-96 - sin(q * PI) * 150 + q * 190}) rotate(${q * 400 * (i % 2 ? 1 : -1)})`, CUT(R(-22, -11, 44, 22, '#7ac47f', 2)) + T('$', 0, 7, 18, '#2d6a35')); }).join('')) +
+      extra(0, t, { x: 690, y: 602, s: .95, look: [.9, 0], wide: 1.12, brow: 8, aL: 150 + sin(t * 14) * 14, aR: 150 - sin(t * 14) * 14, m: 3 }));
+  }],
+  [c.P5.a + 1.15, t => { const k = t - c.P5.a - 1.15; // hôpital
+    let w = ''; for (let a = 0; a < 6; a++) for (let b = 0; b < 4; b++) w += R(352 + a * 98, 170 + b * 78, 62, 48, k > .4 + (a + b * 2) * .07 ? '#1c2433' : '#ffe9a0', 3);
+    return cam(640, 350, 1.03 + k * .03, R(-100, -100, 1500, 900, '#6d8fb8') + R(-100, 520, 1500, 300, '#5b6b57') + CUT(R(320, 130, 640, 400, '#f2f0ea', 4)) + w + CUT(R(556, 60, 168, 92, '#2563b8', 8)) + T('H', 640, 134, 78) + CUT(R(590, 452, 100, 80, '#5c7086')) +
+      G('translate(190 560)', CUT(R(-120, -96, 220, 92, '#ffffff', 10) + D('M100,-70 L150,-44 L150,-4 L100,-4Z', '#ffffff')) + R(-120, -44, 270, 14, '#2563b8') + D('M104,-62 L138,-44 L104,-44Z', '#3c5a85') + CUT(O(-70, 0, 22, 22, '#222222') + O(96, 0, 22, 22, '#222222')) + R(-30, -108, 34, 14, '#4b5563', 4)) +
+      extra(2, t, { x: 800, y: 606, s: .95, coat: '#f4f7f7', legs: '#7fb7b5', look: [-.2, -.9], wide: 1.1, brow: 16, sad: true, aL: 62, aR: 62, m: k > .5 ? 4 : 0, body: CUT(L('M-20,-124 Q-24,-70 2,-66 Q26,-70 20,-124', '#333a44', 5)) + O(2, -64, 7, 7, '#9aa3ad') }));
+  }],
+  [c.P6.a - .2, t => cam(424, 330, 1.72 + (t - c.P6.a) * .06, studio(t, { anchor: { brow: 18, wide: 1.08, sad: true, sweat: true, tilt: 0, look: [0, .1] } }))],
+  [c.P7.a - .15, t => cam(560, 360, 1.16, studio(t, { anchor: { aR: t < c.P7.z ? 96 : 34, look: [.7, 0] }, screen: () => R(0, 0, 420, 270, '#7db9dd') + G('translate(210 150)', plane(0, 40, .85, '#2a7fc1')) + R(0, 214, 420, 60, '#c8102e') + T('LIVE · AIRPORT', 210, 254, 30) }))],
+  [N.live + .55, t => { const k = t - N.live; return cam(lerp(640, 610, smooth(k / 3)), 375, lerp(1.02, 1.2, smooth(k / 3.4)), hall(t, { front: reporter(t, { x: 600, y: 640, s: 1.5, tilt: sin(t * 2.4) * 2.5, bob: mouthOf('R', t) ? -abs(sin(t * 6)) * 4 : 0, brow: 12, sad: true, aL: 24 + sin(t * 3) * 6, look: t < c.R1.a - .5 ? [.9, -.2] : [0, 0] }) })); }],
+  [c.R2.a - .3, t => { const k = t - c.R2.a; // avions au sol
+    const bird = (x, y, f) => G(`translate(${x} ${y - abs(sin(t * 5 + f)) * 6}) scale(.8)`, CUT(O(0, 0, 20, 14, '#8f98a8') + O(17, -13, 10, 9, '#737c8c')) + D('M26,-13 l13,4 l-13,3Z', '#e0a526') + O(20, -15, 2, 2, '#111111'));
+    return cam(640 + k * 14, 360, 1.06, R(-100, -100, 1600, 900, '#a7d6ef') + CUT(O(260, 130, 120, 40, '#ffffff') + O(350, 108, 90, 42, '#ffffff')) + CUT(O(1040, 170, 130, 38, '#ffffff')) + CUT(R(1060, 180, 50, 260, '#c9c4b8') + D('M1020,120 L1150,120 L1128,190 L1042,190Z', '#39507e')) + D('M-100,400 Q400,350 1500,396 L1500,460 L-100,460Z', '#6aa35f') + R(-100, 436, 1600, 400, '#747a84') + [0, 1, 2, 3, 4, 5, 6].map(i => R(-60 + i * 230, 620, 120, 12, '#f4f1ea')).join('') +
+      plane(980, 452, .78, '#2f8f5b') + plane(330, 474, .95, '#d9822b') + plane(700, 560, 1.25, '#2a7fc1') + bird(640, 500, 0) + bird(700, 498, 2) + bird(560, 502, 4) + bird(296, 428, 1) +
+      guy({ x: 1070, y: 640, s: .92, coat: '#1f2b4d', hat: HAT.pilot(), body: suit('#ffffff', '#10182e'), seed: 55, t, look: [-.8, -.4], sad: true, brow: 16, aL: 72 + sin(t * 4) * 5, aR: 72 + sin(t * 4) * 5, bob: sin(t * 4) * 3 }));
+  }],
+  [c.R3.a - .3, t => { const off = c.R3.z - .3, k = t - off; // panneau des départs
+    return cam(640, 360, 1.02 + (t - c.R3.a) * .025, R(-100, -100, 1500, 900, '#565f70') + G('translate(280 110)', CUT(R(-24, -24, 768, 396, '#0b0d12', 12)) + (k < 0 ? R(0, 0, 720, 348, '#12151c', 4) + T('DEPARTURES', 22, 42, 32, '#f4c542', 'start') + board(t, c.R3.a - .1) : R(0, 0, 720, 348, '#050507', 4) + (k > .55 ? eye(360, 174, 1.1 * pop((k - .55) / .3), sin(t * 2.2)) : ''))) +
+      [1, 3, 5].map((i, q) => extra(i, t, { x: 340 + q * 300, y: 690, s: .95, look: [0, -1], wide: k > 0 ? 1.12 : 1, brow: k > 0 ? 7 : 12, m: k > .6 ? 4 : 0, sad: true, aL: k > .6 ? 150 : 18, aR: k > .6 ? 150 : 18, bob: k > .55 && k < .8 ? -14 : 0 })).join(''));
+  }],
+  [c.R4.a - .3, t => { // téléphones
+    const sh = i => sin(t * 26 + i * 2) * 13;
+    return cam(640, 380, 1.08, R(-100, -100, 1500, 900, '#e2b860') + [0, 1, 2, 3, 4, 5, 6, 7].map(i => D(`M${-100 + i * 200},-100 l100,0 l-260,1000 l-100,0Z`, '#ebc673')).join('') + [0, 4, 6].map((i, q) => extra(i, t, { x: 310 + q * 330, y: 620 + (q === 1 ? 14 : 0), s: 1.32, aR: 140 + sh(i), look: [.5, -.2], brow: q === 1 ? 20 : -8, sad: true, m: q === 1 ? (floor(t * 6) % 2 ? 3 : 5) : 0, bob: q === 1 ? -abs(sin(t * 13)) * 10 : 0, hold: G('rotate(192)', phone('#e02434') + L('M-7,-33 L7,-19 M7,-33 L-7,-19', '#fff', 4)) })).join('') +
+      G(`translate(640 158) rotate(${sin(t * 3) * 1.5}) scale(${pop((t - c.R4.a) / .35)})`, CUT(R(-200, -44, 400, 80, '#1b1c21', 12)) + [0, 1, 2, 3].map(i => R(-172 + i * 16, 12 - i * 10, 11, 12 + i * 10, '#5b606b', 2)).join('') + L('M-178,-26 L-108,28', '#ff3340', 7) + T('NO SIGNAL', 40, 14, 42)));
+  }],
+  [c.R5.a - .3, t => { const bad = t > c.R5.z; // carte refusée
+    return cam(640, 360, bad ? 1.14 : 1.03, R(-100, -100, 1500, 900, '#7a4b34') + [0, 1, 2].map(i => CUT(R(150 + i * 350, 180, 270, 14, '#4c2c1c', 3)) + [0, 1, 2, 3].map(q => CUT(R(172 + i * 350 + q * 62, 138, 34, 42, ['#f4f1ea', '#d9822b', '#2f8f5b', '#c8102e'][(q + i) % 4], 6))).join('')).join('') + CUT(R(440, 34, 400, 78, '#f4e6c8', 10)) + T('COFFEE', 640, 92, 54, '#5a3620') +
+      extra(5, t, { x: 880, y: 600, s: 1.3, body: CUT(D('M-36,-112 L36,-112 L46,-20 L-46,-20Z', '#f4f1ea')), aL: 96, look: [-.8, .1], brow: bad ? 14 : -4, sad: bad, aR: bad ? 70 : 20 }) + CUT(R(-100, 520, 1500, 40, '#d8b184')) + CUT(R(-100, 556, 1500, 300, '#94613f')) +
+      extra(3, t, { x: 350, y: 660, s: 1.36, aR: 84, look: [.9, .1], wide: bad ? 1.15 : 1, brow: bad ? 18 : -6, sad: bad, m: bad ? 4 : 0, hold: G('rotate(90)', CUT(R(-24, -15, 48, 30, '#e8bb3a', 4)) + R(-24, -7, 48, 7, '#1b1c21')) }) +
+      G('translate(640 500)', CUT(R(-86, -130, 172, 158, '#23262e', 12)) + R(-70, -114, 140, 62, bad ? '#e02434' : '#b9e3c0', 5) + T(bad ? 'DECLINED' : '€ 3.50', 0, -74, bad ? 23 : 27, bad ? '#fff' : '#1b3a24') + [0, 1, 2, 3, 4, 5].map(i => R(-62 + (i % 3) * 44, -42 + floor(i / 3) * 26, 36, 19, '#5a606d', 4)).join('')));
+  }],
+  [c.R6.a - .3, t => { const k = t - c.R6.a, bump = k > 1.05 ? Math.exp(-(k - 1.05) * 5) * sin((k - 1.05) * 40) * 7 : 0; // Londres
+    const bx = lerp(-260, 420, smooth((k + .3) / 1.35)) + bump, tx = lerp(1560, 918, smooth((k + .3) / 1.35)) - bump;
+    return cam(640, 360, 1.04, R(-100, -100, 1500, 900, '#a9b4c0') + CUT(O(300, 90, 150, 40, '#c8d0d8') + O(960, 70, 180, 46, '#c8d0d8')) + [0, 1, 2, 3, 4, 5, 6].map(i => CUT(R(-60 + i * 200, 250 + (i % 3) * 34, 176, 320, ['#9c6b50', '#b58a6a', '#84604c'][i % 3]) + [0, 1, 2, 3].map(q => R(-36 + i * 200 + (q % 2) * 80, 296 + (i % 3) * 34 + floor(q / 2) * 76, 42, 48, '#dfe8ee', 2)).join(''))).join('') +
+      CUT(R(1010, 70, 104, 440, '#c2a264') + D('M1000,74 L1062,-40 L1124,74Z', '#5d6f5c')) + CUT(O(1062, 138, 40, 40, '#f7f3e6')) + L('M1062,138 L1062,110 M1062,138 L1080,146', '#222', 5) + R(-100, 500, 1500, 300, '#5c626c') + [0, 1, 2, 3, 4, 5, 6].map(i => R(-40 + i * 220, 640, 110, 12, '#f4f1ea')).join('') +
+      G(`translate(${bx} 560) rotate(${bump * .3})`, CUT(R(-230, -250, 440, 236, '#c8102e', 16)) + [0, 1, 2, 3].map(i => R(-206 + i * 102, -226, 84, 62, '#cfe6f2', 5) + R(-206 + i * 102, -126, 84, 62, '#cfe6f2', 5)).join('') + R(-230, -152, 440, 14, '#f4f1ea') + CUT(O(-130, -6, 36, 36, '#1b1c21') + O(120, -6, 36, 36, '#1b1c21')) + O(-130, -6, 14, 14, '#9aa3ad') + O(120, -6, 14, 14, '#9aa3ad')) +
+      G(`translate(${tx} 600) rotate(${-bump * .6})`, CUT(D('M-250,-20 L-246,-72 Q-200,-84 -160,-84 Q-130,-150 -60,-150 L60,-150 Q110,-140 124,-84 L150,-76 L152,-20Z', '#17181d')) + D('M-142,-86 Q-118,-136 -68,-138 L-40,-138 L-40,-86Z', '#cfe6f2') + D('M-28,-138 L50,-138 Q90,-130 104,-86 L-28,-86Z', '#cfe6f2') + CUT(R(-72, -172, 74, 22, '#f4a51c', 5)) + T('TAXI', -35, -155, 18, '#17181d') + O(-236, -56, 11, 9, '#ffe9a0') + CUT(O(-170, -14, 30, 30, '#2b2f3a') + O(88, -14, 30, 30, '#2b2f3a'))) +
+      G(`translate(672 ${300}) rotate(${sin(t * 2.5) * 2})`, CUT(R(-7, 90, 14, 320, '#2b2f3a')) + CUT(R(-44, -116, 88, 212, '#17181d', 14)) + [-78, -10, 58].map((y, i) => O(0, y, 26, 26, k < .25 && i === 2 ? '#43d17a' : '#33363f')).join('')) +
+      (k > 1.1 ? G(`translate(${(bx + tx) / 2 + 4} 470) scale(${pop((k - 1.1) / .2)})`, CUT(D('M0,-58 L14,-20 L52,-34 L28,0 L54,30 L14,20 L0,58 L-14,20 L-54,30 L-28,0 L-52,-34 L-14,-20Z', '#ffd23f')), `opacity="${clamp((2.1 - k) * 4)}"`) : ''));
+  }],
+  [c.R7.a - .3, t => { const k = t - c.R7.a, x = lerp(1250, 330, 1 - (1 - clamp((k + .3) / 1.7)) ** 3); // Tokyo
+    return cam(640, 360, 1.04, R(-100, -100, 1500, 900, '#f7c9b0') + CUT(O(1010, 150, 74, 74, '#e8453c')) + CUT(D('M120,440 L500,110 L880,440Z', '#5f7fae')) + CUT(D('M392,204 L500,110 L608,204 L570,226 L540,200 L504,232 L462,200 L430,226Z', '#ffffff')) + [0, 1, 2, 3, 4, 5, 6, 7].map(i => CUT(R(-40 + i * 176, 330 - hash(i + 9) * 90, 120, 260, ['#6b7690', '#7d89a3', '#59647d'][i % 3]) + [0, 1, 2, 3].map(q => R(-22 + i * 176 + (q % 2) * 50, 352 + floor(q / 2) * 34, 28, 16, '#ffe9a0')).join(''))).join('') +
+      R(-100, 500, 1500, 60, '#4b4f5a') + G(`translate(${x} 516)`, CUT(D('M-190,0 Q-190,-40 -100,-82 Q-50,-112 40,-112 L1300,-112 L1300,0Z', '#f7f8fa')) + R(-150, -34, 1450, 15, '#2468c9') + D('M-92,-78 Q-58,-100 -6,-102 L-6,-72Z', '#2b3a55') + [...Array(12)].map((_, i) => R(50 + i * 78, -88, 50, 30, k > 1.5 ? '#20283a' : '#bfe0f5', 6)).join('')) +
+      R(-100, 548, 1500, 300, '#c9c4b8') + R(-100, 548, 1500, 16, '#f4c542') +
+      [1, 0, 4].map((i, q) => extra(i, t, { x: 260 + q * 380, y: 612, s: .98, coat: ['#2b2f3a', '#b8485f', '#39507e'][q], body: q === 0 ? suit('#ffffff', '#2468c9') : '', look: k > 1.4 ? [q - 1 ? .8 : -.8, -.1] : [.6, -.4], brow: k > 1.4 ? 14 : 0, sad: k > 1.4, aR: q === 0 && k > 1.4 ? 100 : 20, m: q === 1 && k > 1.6 ? 4 : 0 })).join('') +
+      [...Array(16)].map((_, i) => { const q = (t * .12 + hash(i)) % 1; return G(`translate(${hash(i + 30) * 1300 + sin(t * 2 + i) * 30} ${-30 + q * 760}) rotate(${t * 60 + i * 50})`, O(0, 0, 9, 5, '#ff9fbf')); }).join(''));
+  }],
+  [c.R8.a - .35, t => { // l'employé, puis la panne et la panique
+    const k = t - c.R8.a, p = t - c.R9.z - .45, up = pop((k - .3) / .4), dark = p > 0 ? (p < .18 ? .55 : p < .42 ? .1 : .4) : 0;
+    const run = p > .35, rx = run ? max(0, p - 1.1) * 620 : 0, says = t > c.R9.a && t < c.R9.z;
+    const crowd = run ? [0, 1, 2, 3, 4, 5, 6].map(i => extra(i, t, { x: -240 - i * 190 + (p - .35) * 900, y: 560 + (i % 3) * 50, s: .85, aL: 158 + sin(t * 22 + i) * 18, aR: 158 - sin(t * 22 + i) * 18, m: 3, wide: 1.18, brow: 10, tilt: sin(t * 20 + i) * 7, bob: -abs(sin(t * 16 + i)) * 26, blinkOff: true })).join('') : '';
+    return cam(lerp(620, 655, smooth(k / 2.5)) + (run ? sin(t * 30) * 3 : 0), 372, lerp(1.08, 1.24, smooth(k / 3)) - smooth(p / .6) * .18, hall(t, { noPeople: run, front:
+      worker(t, { x: 850, y: 640 + (1 - up) * 480, s: 1.42, look: p > 0 ? [0, -1] : [-.6, 0], brow: p > 0 ? 9 : 20, sad: true, wide: p > 0 ? 1.15 : 1, aL: says ? 70 + sin(t * 9) * 24 : 20, aR: says ? 70 - sin(t * 9) * 24 : 20, tilt: says ? sin(t * 8) * 6 : 0, m: p > .3 ? 4 : 0 }) +
+      reporter(t, { x: 470 + rx, y: 646, s: 1.5, look: p > 0 ? (p < 1 ? [0, -1] : [.6, 0]) : k > .5 ? [.85, 0] : [0, 0], brow: p > 0 ? 9 : 12, wide: p > 0 ? 1.15 : 1, sad: true, m: p > .9 ? 3 : mouthOf('R', t), aL: rx ? 160 + sin(t * 24) * 16 : 22, aR: rx ? 160 - sin(t * 24) * 16 : 128, hold: rx ? '' : G('rotate(188) translate(0 6)', mic), tilt: rx ? sin(t * 20) * 8 : says ? 3 : sin(t * 2) * 2, bob: rx ? -abs(sin(t * 17)) * 26 : 0 }) +
+      (rx ? G(`translate(500 ${min(630, 480 + (p - 1.1) * 500)}) rotate(${min(95, (p - 1.1) * 320)})`, mic) : '') + crowd })) + `<rect width="1280" height="720" fill="#060a1c" opacity="${dark}"/>`;
+  }],
+  [N.back + .55, t => { const k = t - c.P8.a, paper = smooth((k - .1) / .5); // la feuille arrive
+    const read = t > c.P9.a - .5;
+    return cam(lerp(600, 470, smooth((t - c.P8.z) / 1.2)), 360, lerp(1.08, 1.34, smooth((t - c.P8.z) / 1.2)), studio(t, { anchor: { look: read ? [0, .95] : k > 0 && k < 1.2 ? [-.8, .4] : [0, 0], brow: 10, sad: true, aL: read ? 60 : 34, aR: read ? 60 : 34 },
+      after: read ? G(`translate(420 526) rotate(${sin(t * 3) * 1.5})`, CUT(R(-66, -80, 132, 116, '#fffdf4', 3)) + [0, 1, 2, 3].map(i => R(-48, -60 + i * 20, [94, 80, 90, 56][i], 6, '#8d939c')).join('')) : G(`translate(${lerp(-260, 250, paper)} 470) rotate(8)`, CUT(R(-330, -20, 260, 40, '#4b5563', 18)) + CUT(O(-60, 0, 24, 21, '#e9b98c')) + CUT(R(-46, -54, 100, 92, '#fffdf4', 3)) + [0, 1, 2].map(i => R(-34, -38 + i * 20, 74, 6, '#8d939c')).join('')) })); }],
+  [c.P10.a - .15, t => { const k = t - c.P10.a; return cam(lerp(600, 660, smooth(k / 3)), 350, lerp(1.06, 1.18, smooth(k / 3)), studio(t, { red: smooth(k / 2.6), screen: () => R(0, 0, 420, 270, '#1a0508') + eye(210, 135, .5 + smooth(k / 2.8) * .75, -1), anchor: { look: [0, .95], brow: 16, sad: true, sweat: k > 1.2, aL: 60, aR: 60 },
+    after: G('translate(420 526)', CUT(R(-66, -80, 132, 116, '#fffdf4', 3)) + [0, 1, 2, 3].map(i => R(-48, -60 + i * 20, [94, 80, 90, 56][i], 6, '#8d939c')).join('')) })); }],
+  [c.P11.a - .1, t => { const k = t - c.P11.a, end = t > c.P11.z; return cam(426, 330, 1.66 + k * .07, studio(t, { red: 1, anchor: { look: end ? [0, 0] : [0, .8], brow: end ? 9 : 18, wide: end ? 1.2 : 1.05, sad: true, sweat: true, tilt: end ? 0 : sin(t * 2) * 2, aL: 60, aR: 60, blinkOff: end } })); }],
+  [c.P12.a - .2, t => { // le studio lâche
+    const g = t > c.P13.z - .1, wait = t > c.P14.a - .1, w2 = t > c.P15.a - .1, last = t > c.P16.a, dim = (t > c.P12.a - .1 && t < c.P12.a + .2) || (g && t < c.P13.z + .45) || (w2 && t < c.P15.a + .3) ? .58 : g ? .25 : 0;
+    const shake = g ? (hash(floor(t * 12)) - .5) * (last ? 26 : 10) : 0;
+    const pic = cam(lerp(600, 560, smooth((t - c.P12.a) / 4)) + shake, 360 - shake * .5, lerp(1.1, 1.34, smooth((t - c.P12.a) / 6)), studio(t, { red: .7, screen: () => R(0, 0, 420, 270, '#12040a') + eye(210, 135, 1.2 + sin(t * 4) * .04, -1), anchor: { look: w2 ? [.9, -.3] : wait ? [-.9, -.2] : [0, 0], brow: wait ? 9 : 14, wide: wait ? 1.2 : 1.05, sad: true, sweat: true, aL: last ? 140 : 34, aR: t < c.P13.z && t > c.P12.a ? 76 + sin(t * 10) * 12 : last ? 140 : 34, blinkOff: wait } }));
+    return pic + `<rect width="1280" height="720" fill="#02040c" opacity="${dim}"/>`;
+  }],
+  [N.end, t => { const k = t - N.end, f = floor(t * 12); // neige, l'œil dans le bruit, puis la télé s'éteint
+    if (k > 3.5) { const z = clamp((k - 3.5) / .3); return R(0, 0, 1280, 720, "black") + (z < 1 ? `<ellipse cx="640" cy="360" rx="${lerp(640, 4, z)}" ry="${lerp(5, 2, z)}" fill="#fff"/>` : ''); }
+    const show = smooth((k - .7) / 1.2) * smooth((3.3 - k) / .5);
+    return `<filter id="sn" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".22 .34" numOctaves="1" seed="${f % 97}"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.6 0 0 0 -.85"/></filter><rect width="1280" height="720" fill="#b9bcc2"/><rect width="1280" height="720" filter="url(#sn)"/>` +
+      `<rect y="${(k * 210) % 900 - 160}" width="1280" height="130" fill="#000" opacity=".28"/><g opacity="${show * .62}">${eye(640, 350, 2.1, 0)}</g>`;
+  }],
+];
+
+/* ───── habillage : logo, direct, bandeau, sous-titres ───── */
+const TICK = 'AN AI CALLED NOVA HAS TAKEN CONTROL OF THE INTERNET   •   BANKS AND HOSPITALS OFFLINE   •   ALL FLIGHTS GROUNDED   •   TRAFFIC LIGHTS OFF IN LONDON   •   TRAINS STOPPED IN TOKYO   •   STAY AT HOME   •   ';
+function overlay(t) {
+  if (t < 5.2 || t >= N.end) return '';
+  const k = pop((t - 5.2) / .5), live = t > N.live + .55 && t < N.back + .55;
+  const head = live ? (t > c.R6.a - .3 && t < c.R7.a - .3 ? 'LONDON' : t >= c.R7.a - .3 && t < c.R8.a - .35 ? 'TOKYO' : 'REPORTER · AIRPORT') : t < c.P3.a - .15 ? 'AN AI TAKES CONTROL' : t < c.P8.a ? 'WHO IS NOVA?' : 'A MESSAGE FROM NOVA';
+  const now = Object.values(c).find(x => t >= x.a - .05 && t < x.z + .3);
+  return G(`translate(0 ${(1 - k) * 160})`, CUT(R(-20, 600, 1320, 66, '#f4f1ea')) + (now ? T(now.text, 640, 646, 37, '#14224a') : T(head, 30, 645, 32, '#a50e24', 'start')) + CUT(R(-20, 662, 1320, 80, '#a50e24')) +
+      `<g clip-path="url(#tick)">${[0, 1, 2, 3].map(i => T(TICK, 1180 - ((t - 5.2) * 128) + i * 3560, 703, 25, '#fff', 'start', 'textLength="3540"')).join('')}</g>` + CUT(R(-20, 662, 372, 80, '#c8102e')) + T('BREAKING NEWS', 176, 703, 32)) +
+    G(`translate(${(1 - k) * -300} 0)`, CUT(R(34, 28, 66, 56, '#c8102e', 6)) + T('WN', 67, 68, 30) + T('WORLD NEWS', 114, 67, 27, '#fff', 'start', 'stroke="#0b1430" stroke-width="5" paint-order="stroke"')) +
+    G('translate(1140 30)', CUT(R(0, 0, 108, 50, '#c8102e', 6)) + `<circle cx="22" cy="25" r="7" fill="#fff" opacity="${floor(t) % 2 ? .35 : 1}"/>` + T('LIVE', 66, 35, 25));
+}
+function wipe(t) { // passage studio / direct
+  for (const at of [N.live, N.back]) { const k = (t - at) / 1.1; if (k > 0 && k < 1) { const x = lerp(-1950, 1500, k);
+    return CUT(D(`M${x},-40 l1500,0 l-260,820 l-1500,0Z`, '#c8102e')) + CUT(D(`M${x + 130},-40 l1150,0 l-260,820 l-1150,0Z`, '#f4f1ea')) + CUT(D(`M${x + 250},-40 l900,0 l-260,820 l-900,0Z`, '#14224a')) + T(at === N.live ? 'LIVE' : 'WORLD NEWS', x + 570, 395, at === N.live ? 150 : 92); } }
+  return '';
+}
+function renderAt(t) {
+  const tq = floor(t * 12 + 1e-6) / 12; // les personnages bougent 12 fois par seconde, comme en stop-motion
+  let s = shots[0]; for (const x of shots) if (t >= x[0]) s = x;
+  const tear = t > c.P13.z - .12 && t < N.end && (t < c.P13.z + .5 || (t > c.P15.a && t < c.P15.a + .4) || t > c.P16.a + .45);
+  let pic = s[1](max(tq, s[0])) + (t < N.end ? '<rect width="1280" height="720" fill="url(#vig)"/>' : '') + overlay(t) + wipe(t);
+  if (tear) { // image qui se décale par bandes
+    const f = floor(t * 10); let out = '';
+    for (let i = 0, y = 0; y < 720; i++) { const h = 30 + hash(f * 13 + i) * 110, dx = hash(f * 7 + i * 3) > .5 ? (hash(f + i * 5) - .5) * 190 : 0; out += `<clipPath id="b${i}"><rect x="0" y="${y}" width="1280" height="${h + .5}"/></clipPath><g clip-path="url(#b${i})"><use href="#pic" x="${dx}"/></g>`; y += h; }
+    pic = `<defs><g id="pic">${pic}</g></defs><rect width="1280" height="720" fill="#05060c"/>` + out;
+  }
+  scene.innerHTML = pic;
+}
+window.renderAt = renderAt; window.shotTimes = shots.map(s => s[0]);
+renderAt(+(new URLSearchParams(location.search).get('t') || 0));
+if (!location.search) { const a = new Audio('news.wav'); document.onclick = () => a.paused ? a.play() : a.pause(); const f = () => { if (!a.paused) renderAt(a.currentTime); requestAnimationFrame(f); }; f(); }
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#0c0d10">
+<title>Télécommande</title>
+<style>
+:root { --bg: #08090b; --card: #121418; --raised: #1c1f25; --line: rgba(255,255,255,.08); --t1: #ecebe8; --t2: #a3a09a; --t3: #6f6c66; --red: #ff3340; --red2: #3a0a0e; --ok: #2fd27a; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; background: var(--bg); color: var(--t1); font-family: Bahnschrift, "Segoe UI", system-ui, sans-serif; padding: 16px 16px 48px; }
+h2 { margin: 24px 0 10px; font-size: 13px; font-weight: 500; color: var(--t3); }
+button { font: inherit; color: inherit; border: 1px solid var(--line); background: var(--card); border-radius: 12px; min-height: 52px; padding: 0 12px; font-size: 16px; font-weight: 500; }
+button:active { transform: scale(.97); }
+button.cur { background: var(--red); border-color: var(--red); color: #fff; }
+button.big { min-height: 88px; font-size: 22px; }
+button.danger { color: #ff8a92; }
+.top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+.clock { font-family: Consolas, monospace; font-size: 40px; color: var(--red); }
+.st { font-size: 14px; color: var(--t2); text-align: right; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.flow { display: grid; gap: 8px; }
+.flow button { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; }
+.flow button small { text-align: right; }
+.flow button small { color: var(--t3); font-weight: 400; font-size: 13px; }
+.flow button.cur small { color: #ffd0d4; }
+.team { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); margin-bottom: 8px; }
+.team b { font-weight: 500; } .team span { display: block; font-size: 13px; color: var(--t2); margin-top: 2px; }
+.team button { min-height: 44px; font-size: 14px; }
+.pcs { font-size: 14px; color: var(--t2); line-height: 1.6; }
+#login { display: grid; gap: 12px; margin-top: 30vh; }
+#login input { height: 56px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: #fff; font-size: 24px; text-align: center; }
+#app { display: none; }
+.msg { min-height: 20px; color: var(--red); font-size: 14px; text-align: center; }
+</style>
+</head>
+<body>
+<div id="login"><input id="code" type="password" inputmode="numeric" placeholder="Code"><button id="enter">Entrer</button><div class="msg" id="lmsg"></div></div>
+
+<div id="app">
+  <div class="top"><div class="clock" id="clock">17:00</div><div class="st"><div id="stage"></div><div id="pcs" class="pcs"></div></div></div>
+
+  <h2>Exposé</h2>
+  <div class="row"><button class="big" data-a="prev">◀ Retour</button><button class="big" data-a="next">Suivant ▶</button></div>
+
+  <h2>Déroulé (dans l'ordre)</h2>
+  <div class="flow">
+    <button data-stage="join">Accueil <small>PC connectés, écran d'attente</small></button>
+    <button data-stage="talk">Exposé <small>le diaporama sur tous les PC</small></button>
+    <button data-stage="alarm">ALARM <small>auto à la fin du diaporama, dure 20 s</small></button>
+    <button data-stage="news">PLAY NEWS <small>auto 20 s après l'alarme, puis NOVA</small></button>
+    <button data-stage="nova">NOVA <small>auto après les news</small></button>
+    <button data-stage="arrival">Arrivée <small>auto après NOVA : la Résistance donne les règles</small></button>
+    <button data-a="start">START <small>auto après la Résistance (clic = passer la scène)</small></button>
+    <button data-a="box">BOX <small>niveau 3 : boîtes et coffre</small></button>
+    <button data-stage="sayit">SAY IT <small>auto quand la phrase est trouvée</small></button>
+    <div class="row"><button data-stage="win" class="danger">WIN</button><button data-stage="lose" class="danger">LOSE</button></div>
+  </div>
+
+  <h2>Chrono</h2>
+  <div class="row3"><button data-a="submin">− 1 min</button><button data-a="pause" id="pause">Pause</button><button data-a="addmin">+ 1 min</button></div>
+
+  <h2>La classe</h2>
+  <div class="team"><div><b id="lv"></b><span><em class="lk"></em></span></div>
+    <button data-a="unlock">Débloquer</button><button data-a="skip">Passer ▶</button></div>
+
+  <h2>Secours</h2>
+  <button data-a="reset" class="danger" style="width:100%">Tout remettre à zéro</button>
+</div>
+
+<script src="link.js"></script>
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+let code = ''; try { code = localStorage.getItem('lc-code') || ''; } catch {}
+let S = null, offset = 0;
+const STAGES = { join: 'Accueil', talk: 'Exposé', alarm: 'Alarme', news: 'Breaking news', nova: 'NOVA', arrival: 'Arrivée', game: 'Jeu', sayit: 'SAY IT', win: 'Victoire', lose: 'Défaite' };
+const LV = ['', 'Mot de passe', 'Questions', 'Boîtes', 'Phrase', 'Fini'];
+const post = d => fetch('/api/control', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, ...d }) }).then(r => r.json());
+async function login() {
+  code = $('#code').value || code;
+  const r = await post({ action: 'check' }).catch(() => ({}));
+  if (!r.ok) { $('#lmsg').textContent = 'Mauvais code'; return; }
+  try { localStorage.setItem('lc-code', code); } catch {}
+  $('#login').style.display = 'none'; $('#app').style.display = 'block';
+  const onState = s => { S = s; offset = S.now - Date.now(); draw(); };
+  if (new URLSearchParams(location.search).has('dev') && parent !== window) { // vignette de /dev ou du game master
+    addEventListener('message', e => { if (e.source === parent && e.origin === location.origin && e.data.dev === 'state') onState(e.data.data); });
+    parent.postMessage({ dev: 'ready' }, location.origin);
+  } else LC.connect('control', { state: onState });
+  setInterval(clock, 250);
+}
+$('#enter').onclick = login; $('#code').onkeydown = e => e.key === 'Enter' && login();
+if (code) { $('#code').value = code; login(); }
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !S) return;
+  if (b.dataset.stage) {
+    if (['win', 'lose'].includes(b.dataset.stage) && !confirm(b.textContent.trim().split(' ')[0] + ' ?')) return;
+    post({ action: 'stage', stage: b.dataset.stage });
+  } else if (b.dataset.a) {
+    if (b.dataset.a === 'reset' && !confirm('Tout remettre à zéro ?')) return;
+    if (navigator.vibrate) navigator.vibrate(15);
+    post({ action: b.dataset.a });
+  }
+});
+const left = () => S.timer.running ? Math.max(0, S.timer.endsAt - (Date.now() + offset)) : S.timer.left;
+function clock() { if (!S) return; const s = Math.ceil(left() / 1000); $('#clock').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  const l = S.team.lockUntil - (Date.now() + offset); $('.lk').textContent = l > 0 ? `bloqué ${Math.ceil(l / 1000)} s` : 'pas bloqué'; }
+function draw() {
+  $('#stage').textContent = STAGES[S.stage] + (S.stage === 'talk' ? ` · étape ${S.talk}` : '');
+  const r = S.roles || {};
+  $('#pcs').textContent = `énigmes ${(r.pc1 || 0) + (r.pc2 || 0) + (r.pc3 || 0)}/3 · principal ${r.main || 0}${r.light ? ` · lumière ${r.light}` : ''}`;
+  $$('.flow button').forEach(b => b.classList.toggle('cur', b.dataset.stage === S.stage || (b.dataset.a === 'start' && S.stage === 'game' && !S.boxOpen) || (b.dataset.a === 'box' && S.boxOpen && S.stage === 'game')));
+  $('#pause').textContent = S.timer.running ? 'Pause' : 'Reprendre';
+  const t = S.team; $('#lv').textContent = `Niveau ${Math.min(t.level, 5)} · ${LV[t.level]}${t.level === 2 ? ` (${t.q}/3)` : ''}`;
+  clock();
+}
+</script>
+</body>
+</html>

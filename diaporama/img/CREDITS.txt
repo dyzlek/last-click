@@ -1,0 +1,6 @@
+Photos from Wikimedia Commons
+turing-1951.jpg	Elliott & Fry	Public domain	https://commons.wikimedia.org/wiki/File:Alan_Turing_(1951).jpg
+turing-1936.jpg	Unknown photographer	Public domain	https://commons.wikimedia.org/wiki/File:Alan_Turing_(1912-1954)_in_1936_at_Princeton_University.jpg
+kasparov.jpg	Lukasz Kobus	CC BY 4.0	https://commons.wikimedia.org/wiki/File:Garry_Kasparov_European_Union_2023_(cropped).jpg
+deep-blue.jpg	Anton Chiang from Cupertino, CA, USA	CC BY 2.0	https://commons.wikimedia.org/wiki/File:IBM_Deep_Blue_at_Computer_History_Museum_(9361685537).jpg
+lee-sedol.jpg	LG Electronics	CC BY 2.0	https://commons.wikimedia.org/wiki/File:Lee_Se-Dol_-_2016_(cropped).jpg

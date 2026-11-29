@@ -1,0 +1,133 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Télé cathodique et VHS</title>
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="news-data.js"></script>
+<script>
+// Reçoit une image propre du dessin animé et la rejoue sur une vieille télé : cassette VHS, puis tube bombé.
+const FRAG = `#version 300 es
+precision highp float;
+in vec2 uv; out vec4 color;
+uniform sampler2D img; uniform float t, ev, power, frame;
+float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+float h2(vec2 p) { vec3 a = fract(vec3(p.xyx) * .1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
+float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + 1.), f.x), f.y); }
+const mat3 YIQ = mat3(.299, .596, .211, .587, -.274, -.523, .114, -.322, .312);
+const mat3 RGB = mat3(1., 1., 1., .956, -.272, -1.106, .621, -.647, 1.703);
+vec3 pic(vec2 p) { return texture(img, clamp(p, vec2(.0005), vec2(.9995))).rgb; }
+
+// ── 1 · la cassette ── (p.y = 0 en bas)
+vec3 vhs(vec2 p) {
+  float line = floor(p.y * 288.), py = p.y;
+  // la ligne entière glisse : petite vibration, haut de l'image tordu, défauts de bande
+  float dx = (n2(vec2(line * .35, frame * .9)) - .5) * .0016 + sin(py * 5. + t * 1.1) * .0007;
+  dx += pow(smoothstep(.93, 1., py), 2.) * (.012 + .03 * ev) * sin(t * 2.3 + 1.);
+  dx += ev * (n2(vec2(line * .06, frame * .7)) - .5) * .035;
+  // bande de tracking qui traverse l'écran pendant les défauts
+  float pos = fract(t * .55 + .2), band = ev * smoothstep(.11, 0., abs(py - pos)), band2 = ev * smoothstep(.035, 0., abs(py - fract(pos + .43)));
+  float b = max(band, band2);
+  dx += b * (n2(vec2(line * .5, frame)) - .35) * .12;
+  // bas de l'image : changement de tête du magnétoscope
+  float head = smoothstep(.017, .009, py);
+  dx += head * (.03 + .05 * h1(line + frame));
+  p.x += dx; p.y += ev * .0035 * sin(t * 21.);
+
+  const float px = 1. / 1280.;
+  // luminance un peu floue, avec le liseré dû au circuit de netteté ; couleur très floue qui bave vers la droite
+  float y = 0., w = 0., wide = 0.; vec2 c = vec2(0.); float cw = 0.;
+  for (int i = -3; i <= 3; i++) { float k = float(i), g = exp(-k * k / 3.2); y += (YIQ * pic(p + vec2(k * px, 0.))).x * g; w += g; }
+  for (int i = -4; i <= 4; i++) wide += (YIQ * pic(p + vec2((float(i) - 2.) * 2.2 * px, 0.))).x;
+  for (int i = -7; i <= 7; i++) { float k = float(i), g = exp(-k * k / 22.); c += (YIQ * pic(p + vec2((k * 1.9 - 7.) * px, 2.5 / 720.))).yz * g; cw += g; }
+  y /= w; wide /= 9.; c /= cw;
+  y += (y - wide) * .55;
+  y += ((YIQ * pic(p - vec2(20. * px, 0.))).x - y) * .055; // image fantôme
+  // grain étiré sur les lignes et taches de couleur
+  y += (n2(vec2(p.x * 420., line + frame * 37.)) - .5) * (.085 + .2 * ev);
+  c += (vec2(n2(vec2(p.x * 26., py * 60. + frame * 11.)), n2(vec2(p.x * 22. + 40., py * 54. - frame * 9.))) - .5) * (.075 + .22 * ev);
+  // rayures blanches de bande usée
+  float cell = floor(p.x * 9.), r = h2(vec2(line + frame * 13., cell)), along = fract(p.x * 9.);
+  float dash = step(1. - .0011 - .02 * ev * ev - .12 * b, r) * smoothstep(0., .04, along) * exp(-along * (3. + 9. * h1(r * 91.)));
+  y = mix(y, 1., dash * .85);
+  y = mix(y, n2(vec2(p.x * 260., line * 3. + frame * 51.)), min(1., b * .7 + head * .8));
+  c *= 1. - .75 * max(b, head);
+  y = .055 + y * .9; c *= 1.12; c = mat2(.9994, -.035, .035, .9994) * c;
+  return clamp(RGB * vec3(y, c), 0., 1.2);
+}
+
+// ── 2 · le tube ──
+float box(vec2 q, vec2 b, float r) { vec2 d = abs(q) - b + r; return length(max(d, 0.)) + min(max(d.x, d.y), 0.) - r; }
+vec2 bulge(vec2 c) { return c * (.915 + .085 * dot(c, c)) + c * c.yx * c.yx * vec2(.012, .03); }
+float tube(vec2 c) { return box(bulge(c) * vec2(1.7778, 1.), vec2(1.7778, 1.), .15); }
+void main() {
+  vec2 s = uv * 2. - 1., c = (s - vec2(0., .012)) / vec2(.952, .925);
+  float d = tube(c); vec2 q = bulge(c), e = vec2(.003, 0.);
+  vec2 nrm = normalize(vec2(tube(c + e.xy) - tube(c - e.xy), tube(c + e.yx) - tube(c - e.yx)) + 1e-5);
+  vec3 col;
+  if (d < 0.) {
+    vec2 p = q * .5 + .5;
+    vec2 o = vec2(p.x, (q.y / max(power, .004)) * .5 + .5); // allumage : le trait s'ouvre
+    float lit = step(abs(q.y), power);
+    vec3 v = vhs(o);
+    v *= lit * mix(2.2, 1., smoothstep(0., .6, power));
+    // lignes de balayage : fines dans le sombre, presque fermées dans le clair
+    float l = dot(v, vec3(.3, .59, .11)), sc = .5 + .5 * cos(q.y * 108. * 6.28318);
+    v *= mix(1., mix(.56, 1., sc), mix(1., .55, smoothstep(.2, 1., l))) * 1.2;
+    v *= .965 + .035 * cos(uv.x * 640. * 6.28318);
+    // halo de la lumière dans le verre
+    vec3 glow = textureLod(img, p, 4.).rgb * .55 + textureLod(img, p, 5.5).rgb * .45;
+    v += glow * glow * .2 * power;
+    v *= 1. + .03 * sin((q.y * .5 + t * .11) * 6.28318);
+    // relief : bords plus sombres, ombre du cadre sur le verre
+    float vig = pow(clamp((1. - q.x * q.x * .82) * (1. - q.y * q.y * .8) * 1.04, 0., 1.), .36);
+    v *= vig * smoothstep(0., -.06, d);
+    col = v + vec3(.012, .014, .016);
+    // reflets sur le verre bombé : fenêtre en haut à gauche, lumière diffuse, liseré en bas à droite
+    vec2 f = c - vec2(-.6, .6); f += vec2(-f.y * .22 + .35 * f.y * f.y, f.x * .16 - .5 * f.x * f.x);
+    float win = smoothstep(.012, -.03, box(f, vec2(.2, .19), .04)) * (1. - .75 * smoothstep(.016, .006, abs(f.x))) * (1. - .75 * smoothstep(.022, .008, abs(f.y + .02)));
+    col += vec3(.75, .88, 1.) * win * (.06 + .05 * (f.y + .2));
+    col += vec3(.7, .8, 1.) * .055 * pow(clamp(1. - length((c - vec2(-.25, 1.15)) * vec2(.62, 1.)), 0., 1.), 1.6);
+    col += vec3(.8, .85, 1.) * .1 * smoothstep(-.075, -.02, d) * smoothstep(0., -.02, d) * pow(max(0., dot(nrm, normalize(vec2(.5, -.8)))), 3.);
+  } else {
+    // cadre : lèvre intérieure qui renvoie la lumière de l'image, puis plastique éclairé d'en haut
+    float lip = smoothstep(.06, 0., d);
+    vec2 m = bulge(c - nrm * vec2(d * .75, d * 1.25) * 1.6 - nrm * .02) * .5 + .5;
+    vec3 refl = textureLod(img, clamp(m, .01, .99), 4.2).rgb * step(abs(m.y * 2. - 1.), power + .05);
+    float up = dot(nrm, vec2(.25, -.97)); // dans la pente, le bord du bas reçoit la lumière
+    vec3 plastic = vec3(.052, .05, .05) * (1. + .55 * uv.y) + (h2(floor(uv * vec2(960., 540.))) - .5) * .008;
+    vec3 slope = vec3(.02) + vec3(.07, .072, .078) * max(0., up) + refl * refl * .55 * smoothstep(.06, .004, d) * power;
+    col = mix(plastic, slope, smoothstep(.066, .056, d));
+    col += vec3(.1, .1, .11) * smoothstep(.006, 0., abs(d - .062)) * (.35 + .65 * max(0., -up));
+    col *= smoothstep(0., .008, d) * .75 + .25;
+    vec2 led = (s - vec2(.9, -.972)) * vec2(1.7778, 1.); float ld = length(led);
+    col += vec3(1., .12, .08) * (smoothstep(.0075, .004, ld) + .18 * exp(-ld * 60.));
+  }
+  color = vec4(pow(clamp(col, 0., 1.), vec3(.94)), 1.);
+}`;
+const gl = c.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false });
+const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+const prog = gl.createProgram();
+gl.attachShader(prog, sh(gl.VERTEX_SHADER, `#version 300 es
+out vec2 uv; void main() { uv = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(uv * 2. - 1., 0., 1.); }`));
+gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(prog); gl.useProgram(prog);
+gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+const U = k => gl.getUniformLocation(prog, k), pad = new OffscreenCanvas(1280, 720), x2 = pad.getContext('2d');
+const vhsAt = t => Math.min(1, NEWS.vhs.reduce((m, [a, d, f]) => m + (t > a && t < a + d ? f * Math.sin(Math.PI * (t - a) / d) : 0), 0));
+
+async function tele(src, t, frame) {
+  const im = new Image(); im.src = src; await im.decode();
+  x2.drawImage(im, 0, 0, 1280, 720);
+  if (t > .5 && t < 3.4) { // affichage vert du magnétoscope
+    x2.font = 'bold 54px Consolas, monospace'; x2.textAlign = 'left'; x2.lineWidth = 8; x2.strokeStyle = '#000'; x2.fillStyle = '#5dff6a';
+    for (const [s, x, y] of [['CH 04', 1040, 110], ['PLAY ►', 90, 110]]) { x2.strokeText(s, x, y); x2.fillText(s, x, y); }
+  }
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pad); gl.generateMipmap(gl.TEXTURE_2D);
+  const k = Math.min(1, Math.max(0, (t - .08) / .4));
+  gl.uniform1f(U('t'), t); gl.uniform1f(U('frame'), frame % 977); gl.uniform1f(U('ev'), vhsAt(t)); gl.uniform1f(U('power'), t < .08 ? 0 : k * k * (3 - 2 * k));
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  return c.toDataURL('image/jpeg', .93);
+}
+</script>

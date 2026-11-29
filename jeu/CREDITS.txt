@@ -1,0 +1,35 @@
+LAST CLICK : crédits des sons
+
+Les enregistrements ci-dessous viennent de Wikimedia Commons. Ils ont été MODIFIÉS
+(coupés, filtrés, ralentis ou accélérés, mélangés) pour les bruitages et la vidéo.
+
+À CITER OBLIGATOIREMENT (licences CC BY) :
+- "Heart beats sounds - Glaneur de sons", Glaneur de sons, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  https://commons.wikimedia.org/wiki/File:Heart_beats_sounds_-_Glaneur_de_sons.ogg
+- "Massie Wireless Station "PJ" Spark Sound", Djringjr, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  https://commons.wikimedia.org/wiki/File:Massie_Wireless_Station_%22PJ%22_Spark_Sound.ogg
+- "Glass breaking (Gravity Sound)", Gravity Sound, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  https://commons.wikimedia.org/wiki/File:Glass_breaking_(Gravity_Sound).wav
+- "Tight door lock (Gravity Sound)", Gravity Sound, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  https://commons.wikimedia.org/wiki/File:Tight_door_lock_(Gravity_Sound).wav
+
+Domaine public ou CC0 (citation non obligatoire) :
+- "MainsBrum50Hz", Julo (auteur supposé par Wikimedia), Public domain
+  https://commons.wikimedia.org/wiki/File:MainsBrum50Hz.ogg
+- "Civil-defense-siren-waver", Techtonic, Public domain
+  https://commons.wikimedia.org/wiki/File:Civil-defense-siren-waver.ogg
+- "Explosion-LS100155", Fg2, Public domain
+  https://commons.wikimedia.org/wiki/File:Explosion-LS100155.ogg
+- "Alarm clock ticking", ezwa, Public domain
+  https://commons.wikimedia.org/wiki/File:Alarm_clock_ticking.ogg
+- "Typing - Model M 1986", Raymangold22, CC0 (https://creativecommons.org/publicdomain/zero/1.0/)
+  https://commons.wikimedia.org/wiki/File:Typing_-_Model_M_1986.ogg
+- "Buzzer", David Pride, CC0 (https://creativecommons.org/publicdomain/zero/1.0/)
+  https://commons.wikimedia.org/wiki/File:Buzzer.wav
+- "Sound inside Tocumen airport in Panama", Wilfredor, CC0 (https://creativecommons.org/publicdomain/zero/1.0/)
+  https://commons.wikimedia.org/wiki/File:Sound_inside_Tocumen_airport_in_Panama.flac
+- "Clapping hurray", starlite, Public domain
+  https://commons.wikimedia.org/wiki/File:Clapping_hurray.ogg
+
+Voix : générées avec ElevenLabs. Autres sons : créés par programme (dossier atelier).
+Dessin animé : dessiné en SVG par programme, personnages et chaîne inventés.
