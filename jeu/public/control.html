@@ -20,6 +20,8 @@ button.danger { color: #ff8a92; }
 .st { font-size: 14px; color: var(--t2); text-align: right; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.todo { margin-bottom: 10px; padding: 12px 14px; border-radius: 12px; background: #14382a; color: #d6ffe6; font-size: 15px; line-height: 1.45; }
+.todo:empty { display: none; }
 .flow { display: grid; gap: 8px; }
 .flow button { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; }
 .flow button small { text-align: right; }
@@ -45,6 +47,7 @@ button.danger { color: #ff8a92; }
   <div class="row"><button class="big" data-a="prev">◀ Retour</button><button class="big" data-a="next">Suivant ▶</button></div>
 
   <h2>Déroulé (dans l'ordre)</h2>
+  <div class="todo" id="todo"></div>
   <div class="flow">
     <button data-stage="join">Accueil <small>PC connectés, écran d'attente</small></button>
     <button data-stage="talk">Exposé <small>le diaporama sur tous les PC</small></button>
@@ -53,7 +56,7 @@ button.danger { color: #ff8a92; }
     <button data-stage="nova">NOVA <small>auto après les news</small></button>
     <button data-stage="arrival">Arrivée <small>auto après NOVA : la Résistance donne les règles</small></button>
     <button data-a="start">START <small>auto après la Résistance (clic = passer la scène)</small></button>
-    <button data-a="box">BOX <small>niveau 3 : boîtes et coffre</small></button>
+    <button data-a="box">BOX <small>aller aux boîtes (automatique sinon)</small></button>
     <button data-stage="sayit">SAY IT <small>auto quand la phrase est trouvée</small></button>
     <div class="row"><button data-stage="win" class="danger">WIN</button><button data-stage="lose" class="danger">LOSE</button></div>
   </div>
@@ -77,6 +80,11 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 let code = ''; try { code = localStorage.getItem('lc-code') || ''; } catch {}
 let S = null, offset = 0;
 const STAGES = { join: 'Accueil', talk: 'Exposé', alarm: 'Alarme', news: 'Breaking news', nova: 'NOVA', arrival: 'Arrivée', game: 'Jeu', sayit: 'SAY IT', win: 'Victoire', lose: 'Défaite' };
+const TODO = { // ce que les game masters doivent faire (rien d'automatique à partir de SAY IT)
+  sayit: 'La classe dit la phrase tous ensemble. Pas assez fort : « Louder, humans! ». Réussi : clique sur WIN. Le chrono tourne encore !',
+  win: 'A : « You did it! » B : « You saved the internet. Thank you! » Ensuite, le débriefing (environ 3 min).',
+  lose: 'A : « Oh no. We lost. » B : « Here is the solution. » Ensuite, le débriefing (environ 3 min).',
+};
 const LV = ['', 'Mot de passe', 'Questions', 'Boîtes', 'Phrase', 'Fini'];
 const post = d => fetch('/api/control', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, ...d }) }).then(r => r.json());
 async function login() {
@@ -117,6 +125,7 @@ function draw() {
   const r = S.roles || {};
   $('#pcs').textContent = `énigmes ${(r.pc1 || 0) + (r.pc2 || 0) + (r.pc3 || 0)}/3 · principal ${r.main || 0}${r.light ? ` · lumière ${r.light}` : ''}`;
   $$('.flow button').forEach(b => b.classList.toggle('cur', b.dataset.stage === S.stage || (b.dataset.a === 'start' && S.stage === 'game' && !S.boxOpen) || (b.dataset.a === 'box' && S.boxOpen && S.stage === 'game')));
+  $('#todo').textContent = TODO[S.stage] || '';
   $('#pause').textContent = (S.scene ? S.scene.run : S.timer.running) ? 'Pause' : 'Reprendre';
   $('#skip').textContent = S.scene ? 'Passer la scène ▶' : 'Passer ▶';
   const t = S.team; $('#lv').textContent = `Niveau ${Math.min(t.level, 5)} · ${LV[t.level]}${t.level === 2 ? ` (${t.q}/3)` : ''}`;

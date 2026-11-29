@@ -19,11 +19,34 @@ const GAME_MS = 17 * 60 * 1000, LOCK_MS = 10000;
 const PUB = path.join(__dirname, 'public'), DIA = path.join(__dirname, '..', 'diaporama');
 
 // Les réponses restent ici, côté serveur : impossible de les lire dans le code de la page.
+// Niveau 2 : une réponse courte ou une phrase. near : petites fautes acceptées (ressemblance d'au moins 85 %).
+// Pas pour les dates ni les mots très courts : 1951 ou « no » passeraient.
 const L2 = [
-  { test: /\b1950\b/, words: ['NOVA', 'MACHINES'] },
-  { test: /deep\s*blue/i, words: ['RETURN', 'CONTROL', 'NEVER'] },
-  { test: /\bgo\b/i, words: [] },
+  { is: ['1950', 'nineteen fifty'], words: ['NOVA', 'MACHINES'] },
+  { is: ['deep blue'], near: true, words: ['RETURN', 'CONTROL', 'NEVER'] },
+  { is: ['go'], words: [] },
 ];
+const NEAR = .85;
+function typos(a, b) { // nombre de fautes : lettre en trop, oubliée, changée, ou deux lettres inversées
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
+function matches(text, { is, near }) { // cherche la réponse dans le texte, avec ou sans espaces
+  const words = text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
+  return is.some(a => {
+    const want = a.replace(/ /g, ''), most = a.split(' ').length + 1;
+    for (let i = 0; i < words.length; i++) for (let k = 1; k <= most && i + k <= words.length; k++) {
+      const got = words.slice(i, i + k).join('');
+      if (got === want || (near && 1 - typos(got, want) / Math.max(got.length, want.length) >= NEAR)) return true;
+    }
+    return false;
+  });
+}
 const QUESTIONS = ['When did Alan Turing ask: “Can machines think?”', 'Which computer won against the chess champion in 1997?', 'In 2016, a computer won against a champion. Which game was it?'];
 const SENTENCE = 'NOVA RETURN CONTROL TO HUMANS';
 
@@ -138,12 +161,14 @@ function upgrade(req, socket) {
 // Scène de NOVA après un niveau réussi : le chrono est arrêté, puis repart tout seul (sauf s'il était déjà en pause).
 const INTERLUDES = require('./public/interludes.js');
 function startScene(n) {
-  S.vm = null; S.scene = { n, at: Date.now(), run: S.timer.running, votes: {} };
+  const at = Date.now();
+  S.vm = null; S.scene = { n, id: at, at, run: S.timer.running, vote: null }; // id ne change pas ; at avance quand la classe répond
   S.timer.left = timeLeft(); S.timer.running = false;
 }
 function stopScene() {
   const c = S.scene; if (!c) return;
   S.scene = null;
+  if (S.team.level >= 3) S.boxOpen = true; // un seul groupe : personne à attendre, le niveau des boîtes s'ouvre tout seul
   if (c.run) { S.timer.running = true; S.timer.endsAt = Date.now() + S.timer.left; }
 }
 function endScene() { stopScene(); if (S.team.level >= 5) setStage('sayit'); }
@@ -185,17 +210,16 @@ function answer(value) {
     return wrong('Wrong password.');
   }
   if (T.level === 2) {
-    const words = v.split(/\s+/).filter(w => /[a-z0-9]/i.test(w));
-    if (words.length < 3) return { ok: false, msg: 'Full sentence, please.' };
+    if (!/[a-z0-9]/i.test(v)) return { ok: false, msg: 'Write an answer.' };
     T.log.push({ u: v });
-    if (!L2[T.q].test.test(v)) { const r = wrong('Wrong answer. I do not trust you.'); T.log.push({ n: r.msg }, { n: QUESTIONS[T.q] }); return r; }
+    if (!matches(v, L2[T.q])) { const r = wrong('Wrong answer. I do not trust you.'); T.log.push({ n: r.msg }, { n: QUESTIONS[T.q] }); return r; }
     T.words.push(...L2[T.q].words); T.q++;
-    if (T.q >= 3) { T.level = 3; startScene(2); return good('Wait for the boxes.'); }
+    if (T.q >= 3) { T.level = 3; startScene(2); return good('Correct.'); }
     T.log.push({ n: QUESTIONS[T.q] });
     return good('Correct.');
   }
   if (T.level === 3) {
-    if (!S.boxOpen) return { ok: false, msg: 'Wait for the boxes.' };
+    if (!S.boxOpen) return { ok: false, msg: 'Not now.' };
     if (v.toUpperCase().replace(/[^A-Z]/g, '') === 'FREE') { T.words.push('TO', 'HUMANS', 'FOREVER'); T.level = 4; startScene(3); return good('Words received.'); }
     return wrong('Wrong password.');
   }
@@ -226,8 +250,8 @@ function control(a, body) {
     case 'skip': { // pendant une scène : la passe ; sinon : niveau suivant, avec sa scène
       if (S.scene) { endScene(); break; }
       const n = S.team.level;
-      if (n === 3) S.boxOpen = true;
       S.team.lockUntil = 0; grantUpTo(Math.min(5, n + 1));
+      if (S.team.level >= 3 && (n >= 3 || S.stage !== 'game')) S.boxOpen = true; // sinon : à la fin de la scène 2
       if (S.stage === 'game' && n <= 4) startScene(n); else if (S.team.level >= 5) setStage('sayit');
       break;
     }
@@ -296,10 +320,10 @@ async function handle(req, res) {
     if (ok) { S.vm = b.i < 0 ? null : { i: b.i, at: Date.now() }; broadcast(); }
     return json(res, 200, { ok });
   }
-  if (req.method === 'POST' && p === '/api/vote') { // scène 2 : un vote par PC d'énigmes, modifiable jusqu'à la fin
+  if (req.method === 'POST' && p === '/api/vote') { // scène 2 : le premier clic répond pour toute la classe, et la scène continue
     const b = await readJSON(req), c = S.scene, t = c ? (Date.now() - c.at) / 1000 : 0, v = c && INTERLUDES.all[c.n].vote;
-    const ok = !!v && t >= v[0] && t < v[1] && ['pc1', 'pc2', 'pc3'].includes(b.pc) && ['yes', 'no'].includes(b.v);
-    if (ok) { c.votes[b.pc] = b.v; broadcast(); }
+    const ok = !!v && !c.vote && t >= v[0] && t < v[1] && ['pc1', 'pc2', 'pc3'].includes(b.pc) && ['yes', 'no'].includes(b.v);
+    if (ok) { c.vote = b.v; c.at = Date.now() - v[1] * 1000; broadcast(); }
     return json(res, 200, { ok });
   }
   if (req.method === 'POST' && p === '/api/auto') { // envoyé par l'écran principal quand le diaporama lance l'alarme

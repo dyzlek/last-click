@@ -171,20 +171,21 @@ function render() {
 }
 
 /* ───────── scènes de NOVA entre les niveaux : le chrono est arrêté par le serveur ───────── */
-let sceneAt = 0, replied = false;
+let sceneAt = 0, sceneStart = 0, replied = false; // sceneAt : quelle scène ; sceneStart : son début, qui avance quand la classe répond
 function syncScene() {
-  const c = S.stage === 'game' ? S.scene : null, at = c ? c.at : 0;
-  if (at !== sceneAt) {
-    sceneAt = at; replied = false; hush(); Scenes.stop(); if (c) Eyes.hide();
+  const c = S.stage === 'game' ? S.scene : null, id = c ? c.id : 0, moved = c && c.at !== sceneStart;
+  if (c) sceneStart = c.at;
+  if (id !== sceneAt) {
+    sceneAt = id; replied = false; hush(); Scenes.stop(); if (c) Eyes.hide();
     $$('.taunt').forEach(e => e.classList.remove('on'));
     if (c) {
-      const el = () => (now() - at) / 1000;
+      const el = () => (now() - sceneStart) / 1000;
       Scenes.start({ n: c.n, role, elapsed: el, clock: () => mmss(left()), vote: (pc, v) => post('/api/vote', { pc, v }) });
-      if (el() < INTERLUDES.all[c.n].end - 1) scene(`scene${c.n}.mp3`, () => sceneTts(c.n, at), at);
+      if (el() < INTERLUDES.all[c.n].end - 1) scene(`scene${c.n}.mp3`, () => sceneTts(c.n, id), () => sceneStart);
     }
     else focusField();
-  }
-  if (c) Scenes.votes(c.votes);
+  } else if (moved && current && current.readyState > 0) current.currentTime = (now() - sceneStart) / 1000; // le son saute au même moment que l'image
+  if (c) Scenes.vote(c.vote);
 }
 // la réponse de NOVA au vote : un fichier à part, lancé au bon moment (appelé par tick)
 function sceneReply() {
@@ -193,13 +194,13 @@ function sceneReply() {
   const late = (now() - c.at) / 1000 - data.reply;
   if (late < 0) return;
   replied = true; if (late > 2 || !isMain() || muted) return;
-  const r = INTERLUDES.result(c.votes), a = new Audio(`media/scene2-${r}.mp3`), at = sceneAt, fail = () => { if (sceneAt === at) tts(data.replies[r], NOVA_VOICE); };
+  const r = c.vote || 'none', a = new Audio(`media/scene2-${r}.mp3`), at = sceneAt, fail = () => { if (sceneAt === at) tts(data.replies[r], NOVA_VOICE); };
   let done = false; const once = () => { if (!done) { done = true; fail(); } };
   a.onerror = once; a.play().catch(e => { if (e.name !== 'AbortError') once(); }); extra = a;
 }
 let extra = null;
 function sceneTts(n, at) { // fichier manquant : la voix de Windows lit les phrases
-  const el = (now() - at) / 1000;
+  const el = (now() - sceneStart) / 1000;
   INTERLUDES.all[n].lines.filter(([t]) => t >= el).forEach(([t, line]) => later(() => { if (sceneAt === at) tts(line, NOVA_VOICE); }, (t - el) * 1000));
 }
 function leave(st) {
@@ -232,6 +233,7 @@ function move(from, to, old) {
     old.classList.remove('out', 'out-' + out); next.classList.remove('in-' + into); clean();
   };
 }
+const WIN_END = 93;
 function enter(st) {
   const el = now() - S.at;
   if (st === 'talk') enterTalk();
@@ -253,7 +255,8 @@ function enter(st) {
     Sfx.play('ambiance', { loop: true, rise: 5 }); taunts();
   }
   if (st === 'sayit' && fresh) Sfx.play('final');
-  if (st === 'win' && fresh) say('nova-goodbye.mp3', 'Command accepted. Goodbye.');
+  // victoire : NOVA s'éteint, puis la musique (WIN_END : durée de victoire.mp3)
+  if (st === 'win' && el / 1000 < WIN_END - 1) scene('victoire.mp3', () => { if (fresh) say('nova-goodbye.mp3', 'Command accepted. Goodbye.'); });
   if (st === 'lose') { if (fresh) Sfx.play('defaite'); Sfx.play('parasites', { loop: true, gain: .6, rise: 4 }); staticNoise(); }
 }
 
@@ -329,11 +332,12 @@ function fallbackNews() {
 }
 
 // un seul fichier pour toute une scène, calé sur l'heure du serveur ; onfail si le fichier manque
-function scene(file, onfail = () => {}, start = S.at) {
+function scene(file, onfail = () => {}, start = null) { // start : fonction qui donne l'heure de début (sinon, le début de l'étape)
   if (!isMain() || muted) return;
+  const stageAt = S.at;
   const a = new Audio('media/' + file); current = a; let failed = false;
   const fb = () => { if (current === a && !failed) { failed = true; onfail(); } };
-  a.onerror = fb; a.onloadedmetadata = () => { const t = (now() - start) / 1000; if (t > 1) a.currentTime = t; };
+  a.onerror = fb; a.onloadedmetadata = () => { const t = (now() - (start ? start() : stageAt)) / 1000; if (t > 1) a.currentTime = t; };
   a.play().catch(fb);
 }
 
@@ -417,9 +421,9 @@ function renderGame() {
   }
   if (T.level === 2) {
     if (!$('#chat', P)) { // le champ n'est créé qu'une fois : une réponse d'un autre PC n'efface pas ce qu'on tape
-      P.innerHTML = `<div class="lvl"><h2 class="glitch" data-t="LEVEL 2 · NOVA">LEVEL 2 · NOVA</h2><p class="lead">Answer with a full sentence.</p>
+      P.innerHTML = `<div class="lvl"><h2 class="glitch" data-t="LEVEL 2 · NOVA">LEVEL 2 · NOVA</h2><p class="lead">Write a short answer.</p>
         <div class="chat" id="chat"></div>
-        <div class="ask"><input id="ans" placeholder="Type your sentence" autocomplete="off"><button class="go" id="send">Send</button></div><div class="fb" id="fb"></div></div>`;
+        <div class="ask"><input id="ans" placeholder="Type your answer" autocomplete="off"><button class="go" id="send">Send</button></div><div class="fb" id="fb"></div></div>`;
       const go = async () => { const input = $('#ans'), v = input.value.trim(); if (!v) return; const r = await send(v); if (r && (r.ok || r.locked)) input.value = ''; };
       $('#send').onclick = go; $('#ans').onkeydown = e => { if (e.key === 'Enter') go(); }; // accolades obligatoires : renvoyer false annule la touche
       focusField();
@@ -427,7 +431,7 @@ function renderGame() {
     $('#chat').innerHTML = T.log.slice(-4).map(m => m.n ? `<div class="m n"><small>NOVA</small>${esc(m.n)}</div>` : `<div class="m u">${esc(m.u)}</div>`).join('');
   }
   if (T.level === 3 && !S.boxOpen) {
-    P.innerHTML = `<div class="waitbox"><div class="eye"><i></i></div><p>Wait for the boxes.</p><small>NOVA is watching you.</small></div>`;
+    P.innerHTML = `<div class="waitbox"><div class="eye"><i></i></div><p>Get ready!</p><small>NOVA is watching you.</small></div>`;
   }
   if (T.level === 3 && S.boxOpen) {
     P.innerHTML = `<div class="lvl"><h2 class="glitch" data-t="LEVEL 3 · THE BOXES">LEVEL 3 · THE BOXES</h2><p class="lead">Stand up and search for three letters. Work together!</p>

@@ -1,9 +1,12 @@
-LAST CLICK : crédits des sons
+LAST CLICK : crédits des sons et de la musique
 
 Les enregistrements ci-dessous viennent de Wikimedia Commons. Ils ont été MODIFIÉS
-(coupés, filtrés, ralentis ou accélérés, mélangés) pour les bruitages et la vidéo.
+(coupés, filtrés, ralentis ou accélérés, volume changé, mélangés) pour les bruitages, la musique et la vidéo.
 
 À CITER OBLIGATOIREMENT (licences CC BY) :
+- Musique de la victoire : "Inspiring Teaser", Rafael Krux, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  Modifiée : coupée, volume changé, mélangée avec la voix de NOVA et des applaudissements.
+  https://commons.wikimedia.org/wiki/File:Rafael_Krux_-_Inspiring_Teaser_(cc-by)_(filmmusic).mp3
 - "Heart beats sounds - Glaneur de sons", Glaneur de sons, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
   https://commons.wikimedia.org/wiki/File:Heart_beats_sounds_-_Glaneur_de_sons.ogg
 - "Massie Wireless Station "PJ" Spark Sound", Djringjr, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
@@ -31,6 +34,5 @@ Domaine public ou CC0 (citation non obligatoire) :
 - "Clapping hurray", starlite, Public domain
   https://commons.wikimedia.org/wiki/File:Clapping_hurray.ogg
 
-Voix : générées avec ElevenLabs, sauf les scènes de NOVA entre les niveaux (pour l'instant, voix Zira de Windows modifiée).
-Autres sons : créés par programme (dossier atelier).
+Voix : générées avec ElevenLabs. Autres sons : créés par programme (dossier atelier).
 Dessin animé : dessiné en SVG par programme, personnages et chaîne inventés.

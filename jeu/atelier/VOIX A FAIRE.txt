@@ -1,8 +1,6 @@
-VOIX ELEVENLABS
-  À FAIRE (facultatif) : nova3.mp3, partie 4, pour les scènes de NOVA après chaque niveau.
-  FAIT : resistant-a.mp3, resistant-b.mp3 et decompte.mp3 (parties 1 à 3, seulement pour les refaire).
+VOIX ELEVENLABS : TOUT EST FAIT, les 4 fichiers sont dans voix/
 
-Sans ces fichiers, les scripts utilisent la voix anglaise de Windows, déguisée.
+Ce fichier sert seulement à les refaire. Sans ces fichiers, les scripts utilisent la voix anglaise de Windows, déguisée.
 Pour chaque voix : copier tout le texte d'un coup dans ElevenLabs, télécharger le MP3, puis le mettre
 dans le dossier jeu/atelier/voix/ avec exactement le nom indiqué. La coupe entre les phrases est automatique.
 
@@ -80,4 +78,4 @@ Ensuite, dans le dossier jeu/atelier :
   node 6-resistance.mjs   (seulement si une autre voix a changé)
   node 7-tension.mjs      (seulement si decompte.mp3 a changé)
 Puis Ctrl+F5 dans le jeu. Si le message « Deux coupes possibles se ressemblent » apparaît, écouter le résultat
-(avec les fichiers actuels, il apparaît pour resistant-b.mp3 : cette coupe a été vérifiée avec les pauses et les durées).
+(avec les fichiers actuels, il apparaît pour resistant-b.mp3 et nova3.mp3 : ces coupes ont été vérifiées avec les pauses et les durées).

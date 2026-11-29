@@ -63,7 +63,8 @@ for (const k of [1, 2, 3, 4]) {
   const s = I.all[k], b = buf(s.end + .1), v = buf(s.end + .1), open = opening(k);
   const body = s.end - I.win;
   add(b, drone(body, [41, 43.65, 38.9, 36.7][k - 1], k === 4 ? .5 : .15), I.win, .8);
-  const room = media('sfx/ambiance.ogg'); add(b, fade(cut(room, 2, 2 + body), 1, .6), I.win, .9);
+  const room = media('sfx/ambiance.ogg'), most = dur(room) - 2; // plus courte que la scène 2 : on la remet, en fondu
+  for (let t = 0; t < body - 1; t += most - 1) add(b, fade(cut(room, 2, 2 + Math.min(most, body - t)), 1, t + most < body ? 1 : .6), I.win + t, .9);
   s.lines.forEach(([t, l], i) => {
     const next = s.lines[i + 1]?.[0] ?? (s.reply || s.end - .6), d = dur(voice.get(l));
     add(v, voice.get(l), t - .03); add(b, glitches[i % 3], t - .22, .13, i % 2 ? .5 : -.5);
@@ -76,7 +77,7 @@ for (const k of [1, 2, 3, 4]) {
   if (k === 2) {
     const [a, z] = s.vote; let i = 0;
     for (let t = a + 1; t < z - .1; t += z - t < 4.2 ? .5 : 1) add(b, i++ % 2 ? speed(tick, .82) : tick, t, .55, i % 2 ? .3 : -.3);
-    for (let t = a, gap = 1.05; t < z; t += gap, gap = Math.max(.55, gap * .95)) add(b, heart, t, .4);
+    for (let t = a, gap = 1.05; t < z; t += gap, gap = Math.max(.55, gap * .98)) add(b, heart, t, .4);
     add(b, big, z, .9);
     for (let t = s.reply + 1.2; t < s.end - 3; t += .84) { add(b, heart, t, .75); add(b, fade(osc(.07, 960), .004, .02), t, .1); } // moniteur cardiaque
   }

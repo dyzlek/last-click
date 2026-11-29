@@ -50,18 +50,29 @@ Son et caméras
 Déroulé automatique
    - Fin du diaporama : alarme (20 s), breaking news (75 s, avec la télé dans le noir), NOVA (30 s), la Résistance (62 s), puis le jeu. Tout s'enchaîne seul.
    - La Résistance pirate l'écran, donne les règles, NOVA la repère, puis "3, 2, 1, GO!" lance le chrono.
-   - Après chaque niveau réussi : "LEVEL COMPLETE", puis une scène de NOVA (28 à 33 s), différente sur chaque écran.
+   - Après chaque niveau réussi : "LEVEL COMPLETE", puis une scène de NOVA (environ 30 s, 51 s au plus), avec des images selon l'écran.
      Le chrono est arrêté pendant la scène et repart tout seul ensuite (sauf s'il était déjà en pause).
        1. Mot de passe : l'œil de NOVA saute d'un écran à l'autre.
-       2. Questions : "Are you afraid of me?" Les 3 PC votent YES ou NO, et NOVA répond selon la majorité.
+       2. Questions : "Are you afraid of me?" La classe a 30 s pour se mettre d'accord. Le premier clic
+          (YES ou NO) compte pour tous les PC, et la scène continue. Ensuite, le niveau des boîtes s'ouvre tout seul.
        3. Boîtes : chaque PC montre un mot à dire ensemble, puis la Résistance change le message.
        4. Phrase : NOVA supplie et fait une offre sur chaque PC, son œil se fissure, puis "SAY IT".
      "Passer la scène" sur la télécommande l'arrête. Pause pendant une scène : choisit si le chrono repart après.
+   - Niveau 2 : une réponse courte suffit (1950, Deep Blue, Go). Les petites fautes sont acceptées pour Deep Blue
+     ("dep blue"), mais pas pour la date ni pour Go.
+   - BOX n'est plus obligatoire : il sert seulement à passer directement au niveau des boîtes.
    - La télécommande affiche la durée totale depuis le début de l'exposé (verte à partir de 20 minutes).
      Les 4 scènes ajoutent environ 2 minutes : si la classe va très vite, surveiller cette durée et faire durer
      l'exposé ou le débriefing. Un débriefing fait après la victoire ou la défaite s'ajoute à la durée affichée à ce moment-là.
    - Dernière minute : le son devient de plus en plus stressant. Pendant les 10 dernières secondes, NOVA compte,
      avec des chiffres géants sur l'écran principal et les PC "Light" (jamais sur les PC d'énigmes).
+   - Après "SAY IT" (la télécommande le rappelle aussi) :
+       1. La classe dit tous ensemble : "NOVA, return control to humans." Pas assez fort : "Louder, humans!"
+       2. Réussi : le game master clique sur WIN. Le jeu n'écoute pas la classe, rien n'est automatique.
+          Le chrono tourne encore : s'il arrive à 0, c'est la défaite.
+       3. NOVA s'éteint, puis la musique de la victoire démarre (environ 1 min 30 en tout). Elle baisse
+          au bout de 35 s, pour pouvoir parler. Changer d'étape l'arrête.
+       4. A : "You did it!" B : "You saved the internet. Thank you!" Puis le débriefing (environ 3 min).
    - Voix des résistants et du décompte (ElevenLabs) : pour les changer, voir atelier/VOIX A FAIRE.txt.
    - START passe cette scène et lance le jeu tout de suite. "Arrivée" la relance depuis le début.
    - Avant de commencer, prévenir la classe : scènes qui font peur, sons forts et images qui bougent.

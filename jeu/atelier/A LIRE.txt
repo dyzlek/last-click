@@ -14,8 +14,9 @@ Dans ce dossier, dans l'ordre :
   node 6-resistance.mjs  son de la scène de la Résistance (à refaire si ../public/resistance.js change)
   node 7-tension.mjs     dernière minute et sons de transition (utilise des sons de 1 et 2)
   node 8-scenes.mjs      son de réussite et scènes de NOVA après chaque niveau (à refaire si ../public/interludes.js change)
+  node 9-victoire.mjs    musique de la victoire (utilise des sons de 1 et 2 ; si sa durée change, changer WIN_END dans ../public/app.js)
 
-briques.mjs            outils communs à 1, 6, 7 et 8 : effet de NOVA, découpe et voix (ElevenLabs si présent, sinon Windows)
+briques.mjs            outils communs à 1, 6, 7, 8 et 9 : effet de NOVA, découpe et voix (ElevenLabs si présent, sinon Windows)
 VOIX A FAIRE.txt       textes ElevenLabs facultatifs
 
 Aperçu du dessin animé sans effet : ouvrir news.html et cliquer.

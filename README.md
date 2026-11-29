@@ -18,7 +18,7 @@ Tout s'enchaîne automatiquement après le diaporama :
 4. **NOVA** parle, des fenêtres de caméra envahissent l'écran
 5. **La Résistance** pirate l'écran et donne les règles
 6. **Le jeu** : mot de passe, questions, boîtes, phrase secrète. Après chaque niveau, une scène de NOVA (environ 30 s)
-   arrête le chrono, avec une image différente sur chaque écran, un vote et un message à dire ensemble
+   arrête le chrono, avec une image différente sur chaque écran, une réponse commune (YES ou NO) et un message à dire ensemble
 
 ## Les ordinateurs
 
@@ -75,4 +75,4 @@ les fichiers intermédiaires ne sont pas dans le dépôt.
 
 ## Crédits
 
-Sons : [jeu/CREDITS.txt](jeu/CREDITS.txt). Photos : [diaporama/img/CREDITS.txt](diaporama/img/CREDITS.txt). Voix : ElevenLabs, et voix de Windows pour les scènes de NOVA entre les niveaux.
+Musique de la victoire : « Inspiring Teaser » de Rafael Krux ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), modifiée. Autres sons : [jeu/CREDITS.txt](jeu/CREDITS.txt). Photos : [diaporama/img/CREDITS.txt](diaporama/img/CREDITS.txt). Voix : ElevenLabs.
