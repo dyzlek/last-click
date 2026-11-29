@@ -30,7 +30,7 @@ const SENTENCE = 'NOVA RETURN CONTROL TO HUMANS';
 // Une seule équipe : toute la classe, sur 3 PC qui avancent ensemble.
 let S;
 function reset() {
-  S = { stage: 'join', talk: 0, at: Date.now(), boxOpen: false, flash: null, vm: null,
+  S = { stage: 'join', talk: 0, at: Date.now(), began: 0, boxOpen: false, flash: null, vm: null, scene: null,
     timer: { running: false, endsAt: 0, left: GAME_MS },
     team: { level: 1, q: 0, words: [], lockUntil: 0, log: [] } };
 }
@@ -135,7 +135,22 @@ function upgrade(req, socket) {
   if (sock && role !== 'gm') join();
 }
 
+// Scène de NOVA après un niveau réussi : le chrono est arrêté, puis repart tout seul (sauf s'il était déjà en pause).
+const INTERLUDES = require('./public/interludes.js');
+function startScene(n) {
+  S.vm = null; S.scene = { n, at: Date.now(), run: S.timer.running, votes: {} };
+  S.timer.left = timeLeft(); S.timer.running = false;
+}
+function stopScene() {
+  const c = S.scene; if (!c) return;
+  S.scene = null;
+  if (c.run) { S.timer.running = true; S.timer.endsAt = Date.now() + S.timer.left; }
+}
+function endScene() { stopScene(); if (S.team.level >= 5) setStage('sayit'); }
+
 function setStage(st) {
+  stopScene();
+  if (st !== 'join' && !S.began) S.began = Date.now(); // durée totale affichée au game master
   S.stage = st; S.at = Date.now(); S.vm = null;
   if (st === 'game' && !S.timer.running) { S.timer.running = true; S.timer.endsAt = Date.now() + S.timer.left; }
   if (['win', 'lose'].includes(st) && S.timer.running) { S.timer.left = timeLeft(); S.timer.running = false; }
@@ -154,20 +169,19 @@ function grantUpTo(level) {
     if (T.level === 2) startQuestions();
   }
   T.words = [...new Set(T.words)];
-  if (T.level >= 5) setStage('sayit');
 }
 const flash = type => { S.flash = { type, at: Date.now() }; };
 
 function answer(value) {
   const T = S.team, now = Date.now();
-  if (S.stage !== 'game') return { ok: false, msg: 'Not now.' };
+  if (S.stage !== 'game' || S.scene) return { ok: false, msg: 'Not now.' };
   if (T.lockUntil > now) return { ok: false, locked: true, msg: 'Locked.' };
   const wrong = msg => { T.lockUntil = now + LOCK_MS; flash('error'); return { ok: false, locked: true, msg }; };
   const good = msg => { flash('ok'); return { ok: true, msg }; };
   const v = String(value || '').trim().slice(0, 200);
 
   if (T.level === 1) {
-    if (v.toUpperCase().replace(/[^A-Z]/g, '') === 'TURING') { T.level = 2; startQuestions(); return good('Access granted.'); }
+    if (v.toUpperCase().replace(/[^A-Z]/g, '') === 'TURING') { T.level = 2; startQuestions(); startScene(1); return good('Access granted.'); }
     return wrong('Wrong password.');
   }
   if (T.level === 2) {
@@ -176,18 +190,18 @@ function answer(value) {
     T.log.push({ u: v });
     if (!L2[T.q].test.test(v)) { const r = wrong('Wrong answer. I do not trust you.'); T.log.push({ n: r.msg }, { n: QUESTIONS[T.q] }); return r; }
     T.words.push(...L2[T.q].words); T.q++;
-    if (T.q >= 3) { T.level = 3; return good('Wait for the boxes.'); }
+    if (T.q >= 3) { T.level = 3; startScene(2); return good('Wait for the boxes.'); }
     T.log.push({ n: QUESTIONS[T.q] });
     return good('Correct.');
   }
   if (T.level === 3) {
     if (!S.boxOpen) return { ok: false, msg: 'Wait for the boxes.' };
-    if (v.toUpperCase().replace(/[^A-Z]/g, '') === 'FREE') { T.words.push('TO', 'HUMANS', 'FOREVER'); T.level = 4; return good('Words received.'); }
+    if (v.toUpperCase().replace(/[^A-Z]/g, '') === 'FREE') { T.words.push('TO', 'HUMANS', 'FOREVER'); T.level = 4; startScene(3); return good('Words received.'); }
     return wrong('Wrong password.');
   }
   if (T.level === 4) {
     const s = (Array.isArray(value) ? value.join(' ') : v).toUpperCase().replace(/[^A-Z ]/g, '').replace(/\s+/g, ' ').trim();
-    if (s === SENTENCE) { T.level = 5; flash('ok'); setStage('sayit'); return { ok: true, msg: 'Command ready.' }; }
+    if (s === SENTENCE) { T.level = 5; startScene(4); return good('Command ready.'); }
     return wrong('Command refused.');
   }
   return { ok: false, msg: 'Done.' };
@@ -200,15 +214,23 @@ function control(a, body) {
     case 'prev': S.talk = Math.max(0, S.talk - 1); cmd({ cmd: 'prev' }); break;
     case 'start': setStage('game'); break;
     case 'pause':
-      if (S.timer.running) { S.timer.left = timeLeft(); S.timer.running = false; }
+      if (S.scene) S.scene.run = !S.scene.run; // le chrono est déjà arrêté : repartira-t-il après la scène ?
+      else if (S.timer.running) { S.timer.left = timeLeft(); S.timer.running = false; }
       else { S.timer.running = true; S.timer.endsAt = Date.now() + S.timer.left; }
       break;
     case 'addmin':
       if (S.timer.running) S.timer.endsAt += 60000; else S.timer.left += 60000; break;
     case 'submin':
       if (S.timer.running) S.timer.endsAt = Math.max(Date.now() + 5000, S.timer.endsAt - 60000); else S.timer.left = Math.max(5000, S.timer.left - 60000); break;
-    case 'box': S.boxOpen = true; grantUpTo(3); break;
-    case 'skip': if (S.team.level === 3) S.boxOpen = true; S.team.lockUntil = 0; grantUpTo(Math.min(5, S.team.level + 1)); break;
+    case 'box': S.boxOpen = true; if (S.team.level < 3) { stopScene(); grantUpTo(3); } break;
+    case 'skip': { // pendant une scène : la passe ; sinon : niveau suivant, avec sa scène
+      if (S.scene) { endScene(); break; }
+      const n = S.team.level;
+      if (n === 3) S.boxOpen = true;
+      S.team.lockUntil = 0; grantUpTo(Math.min(5, n + 1));
+      if (S.stage === 'game' && n <= 4) startScene(n); else if (S.team.level >= 5) setStage('sayit');
+      break;
+    }
     case 'unlock': S.team.lockUntil = 0; break;
     case 'reset': reset(); break; // les pages ne se rechargent pas : caméra et son restent branchés
     default: return false;
@@ -222,6 +244,7 @@ setInterval(() => {
   if (S.timer.running && ['game', 'sayit'].includes(S.stage) && timeLeft() <= 0) { S.timer.left = 0; S.timer.running = false; setStage('lose'); broadcast(); }
   if (S.stage === 'alarm' && Date.now() - S.at >= ALARM_MS) { setStage('news'); broadcast(); }
   if (S.stage === 'arrival' && Date.now() - S.at >= RESISTANCE_MS) { setStage('game'); broadcast(); }
+  if (S.scene && Date.now() - S.scene.at >= INTERLUDES.all[S.scene.n].end * 1000) { endScene(); broadcast(); }
 }, 100);
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -269,8 +292,14 @@ async function handle(req, res) {
   }
 
   if (req.method === 'POST' && p === '/api/voicemail') { // un PC d'énigmes lance ou arrête un message : il est joué par l'écran principal
-    const b = await readJSON(req), ok = S.stage === 'game' && S.team.level === 1 && [-1, 0, 1, 2, 3].includes(b.i);
+    const b = await readJSON(req), ok = S.stage === 'game' && !S.scene && S.team.level === 1 && [-1, 0, 1, 2, 3].includes(b.i);
     if (ok) { S.vm = b.i < 0 ? null : { i: b.i, at: Date.now() }; broadcast(); }
+    return json(res, 200, { ok });
+  }
+  if (req.method === 'POST' && p === '/api/vote') { // scène 2 : un vote par PC d'énigmes, modifiable jusqu'à la fin
+    const b = await readJSON(req), c = S.scene, t = c ? (Date.now() - c.at) / 1000 : 0, v = c && INTERLUDES.all[c.n].vote;
+    const ok = !!v && t >= v[0] && t < v[1] && ['pc1', 'pc2', 'pc3'].includes(b.pc) && ['yes', 'no'].includes(b.v);
+    if (ok) { c.votes[b.pc] = b.v; broadcast(); }
     return json(res, 200, { ok });
   }
   if (req.method === 'POST' && p === '/api/auto') { // envoyé par l'écran principal quand le diaporama lance l'alarme

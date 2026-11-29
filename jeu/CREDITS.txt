@@ -31,5 +31,6 @@ Domaine public ou CC0 (citation non obligatoire) :
 - "Clapping hurray", starlite, Public domain
   https://commons.wikimedia.org/wiki/File:Clapping_hurray.ogg
 
-Voix : générées avec ElevenLabs. Autres sons : créés par programme (dossier atelier).
+Voix : générées avec ElevenLabs, sauf les scènes de NOVA entre les niveaux (pour l'instant, voix Zira de Windows modifiée).
+Autres sons : créés par programme (dossier atelier).
 Dessin animé : dessiné en SVG par programme, personnages et chaîne inventés.

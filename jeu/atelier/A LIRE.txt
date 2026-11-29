@@ -13,8 +13,9 @@ Dans ce dossier, dans l'ordre :
   node 5-tele.mjs        télé cathodique, VHS et son : vidéos finales (environ 2 minutes)
   node 6-resistance.mjs  son de la scène de la Résistance (à refaire si ../public/resistance.js change)
   node 7-tension.mjs     dernière minute et sons de transition (utilise des sons de 1 et 2)
+  node 8-scenes.mjs      son de réussite et scènes de NOVA après chaque niveau (à refaire si ../public/interludes.js change)
 
-briques.mjs            outils communs à 6 et 7 : voix des résistants et décompte (ElevenLabs si présent, sinon Windows)
+briques.mjs            outils communs à 1, 6, 7 et 8 : effet de NOVA, découpe et voix (ElevenLabs si présent, sinon Windows)
 VOIX A FAIRE.txt       textes ElevenLabs facultatifs
 
 Aperçu du dessin animé sans effet : ouvrir news.html et cliquer.

@@ -22,7 +22,7 @@ const clearLater = () => { timers.forEach(clearTimeout); timers.length = 0; };
 
 /* ───────── bruitages (media/sfx, fabriqués dans jeu/atelier) ─────────
    Seul l'écran principal en joue. Ils sont décodés au démarrage : départ immédiat, boucles sans trou. */
-const SOUNDS = ['bug', 'alarme', 'glitch1', 'glitch2', 'glitch3', 'depart', 'ambiance', 'erreur', 'bon', 'niveau', 'boites', 'final', 'defaite', 'parasites', 'derniere-minute', 'plonge', 'tele'];
+const SOUNDS = ['bug', 'alarme', 'glitch1', 'glitch2', 'glitch3', 'depart', 'ambiance', 'erreur', 'bon', 'boites', 'final', 'defaite', 'parasites', 'derniere-minute', 'plonge', 'tele'];
 const Sfx = {
   ac: null, files: {}, playing: new Set(), turn: 0,
   init() { if (muted || !isMain()) return; try { this.ac = this.ac || new AudioContext(); this.ac.resume(); SOUNDS.forEach(n => this.load(n)); } catch {} },
@@ -66,7 +66,7 @@ function tts(text, { pitch = 1, rate = .9, onend } = {}) {
 }
 const NOVA_VOICE = { pitch: .1, rate: .78 };
 let current = null;
-function stopAudio() { if (current) { current.pause(); current = null; } try { speechSynthesis.cancel(); } catch {} }
+function stopAudio() { if (current) { current.pause(); current = null; } if (extra) { extra.pause(); extra = null; } try { speechSynthesis.cancel(); } catch {} }
 function play(file, fallbackText, voice, onend) {
   // essaie media/<file> ; si le fichier n'existe pas encore, la voix de synthèse lit le texte
   stopAudio(); let done = false;
@@ -158,18 +158,52 @@ function render() {
   if (!S) return;
   const entered = S.stage !== lastStage || S.at !== lastAt;
   if (entered) {
-    endMove(); const from = lastStage, old = visible();
+    endMove(); const from = sceneAt && S.stage !== 'game' ? 'scene' : lastStage, old = visible();
     if (old) old.style.display = getComputedStyle(old).display; // jamais caché, même un instant : ses animations repartiraient de zéro
-    leave(from); lastStage = S.stage; lastAt = S.at; setStage(S.stage === 'join' ? 'lobby' : S.stage);
+    leave(lastStage); lastStage = S.stage; lastAt = S.at; setStage(S.stage === 'join' ? 'lobby' : S.stage);
     move(from, S.stage, old); enter(S.stage);
   }
   if (S.stage === 'join') $('#lobbyRole').textContent = ROLE_LABELS[role] || '';
   if (S.flash && S.flash.at > lastFlash) { lastFlash = S.flash.at; if (now() - S.flash.at < 2500) onFlash(S.flash); }
+  syncScene();
   if (S.stage === 'game') renderGame();
   tick();
 }
+
+/* ───────── scènes de NOVA entre les niveaux : le chrono est arrêté par le serveur ───────── */
+let sceneAt = 0, replied = false;
+function syncScene() {
+  const c = S.stage === 'game' ? S.scene : null, at = c ? c.at : 0;
+  if (at !== sceneAt) {
+    sceneAt = at; replied = false; hush(); Scenes.stop(); if (c) Eyes.hide();
+    $$('.taunt').forEach(e => e.classList.remove('on'));
+    if (c) {
+      const el = () => (now() - at) / 1000;
+      Scenes.start({ n: c.n, role, elapsed: el, clock: () => mmss(left()), vote: (pc, v) => post('/api/vote', { pc, v }) });
+      if (el() < INTERLUDES.all[c.n].end - 1) scene(`scene${c.n}.mp3`, () => sceneTts(c.n, at), at);
+    }
+    else focusField();
+  }
+  if (c) Scenes.votes(c.votes);
+}
+// la réponse de NOVA au vote : un fichier à part, lancé au bon moment (appelé par tick)
+function sceneReply() {
+  const c = S.stage === 'game' && sceneAt ? S.scene : null, data = c && INTERLUDES.all[c.n];
+  if (!data || !data.reply || replied) return;
+  const late = (now() - c.at) / 1000 - data.reply;
+  if (late < 0) return;
+  replied = true; if (late > 2 || !isMain() || muted) return;
+  const r = INTERLUDES.result(c.votes), a = new Audio(`media/scene2-${r}.mp3`), at = sceneAt, fail = () => { if (sceneAt === at) tts(data.replies[r], NOVA_VOICE); };
+  let done = false; const once = () => { if (!done) { done = true; fail(); } };
+  a.onerror = once; a.play().catch(e => { if (e.name !== 'AbortError') once(); }); extra = a;
+}
+let extra = null;
+function sceneTts(n, at) { // fichier manquant : la voix de Windows lit les phrases
+  const el = (now() - at) / 1000;
+  INTERLUDES.all[n].lines.filter(([t]) => t >= el).forEach(([t, line]) => later(() => { if (sceneAt === at) tts(line, NOVA_VOICE); }, (t - el) * 1000));
+}
 function leave(st) {
-  clearLater(); hush(); Sfx.clear(); Eyes.hide(); Hack.stop(); countdown = null;
+  clearLater(); hush(); Sfx.clear(); Eyes.hide(); Hack.stop(); Scenes.stop(); sceneAt = 0; countdown = null;
   if (st === 'news') { $('#newsVideo').pause(); }
 }
 
@@ -181,7 +215,7 @@ const MOVES = {
   'news>nova': ['traverse', 'naissance'], // on traverse la télé éteinte, l'œil naît dans le noir
   'nova>arrival': ['reste', 'inonde'], // le rouge sort de l'œil
   'arrival>game': ['', 'allume'], // après GO!, l'ordinateur se rallume
-  'game>sayit': ['souffle', 'approche'],
+  'game>sayit': ['souffle', 'approche'], 'scene>sayit': ['', 'approche'],
   'game>lose': ['eteint', 'noir'], 'sayit>lose': ['eteint', 'noir'],
 };
 const visible = not => $$('.screen').find(e => e !== not && getComputedStyle(e).display !== 'none');
@@ -295,11 +329,11 @@ function fallbackNews() {
 }
 
 // un seul fichier pour toute une scène, calé sur l'heure du serveur ; onfail si le fichier manque
-function scene(file, onfail = () => {}) {
+function scene(file, onfail = () => {}, start = S.at) {
   if (!isMain() || muted) return;
   const a = new Audio('media/' + file); current = a; let failed = false;
   const fb = () => { if (current === a && !failed) { failed = true; onfail(); } };
-  a.onerror = fb; a.onloadedmetadata = () => { const t = (now() - S.at) / 1000; if (t > 1) a.currentTime = t; };
+  a.onerror = fb; a.onloadedmetadata = () => { const t = (now() - start) / 1000; if (t > 1) a.currentTime = t; };
   a.play().catch(fb);
 }
 
@@ -352,9 +386,10 @@ function renderGame() {
     const label = n < T.level ? 'DONE' : n === T.level ? 'NOW' : 'LOCKED';
     return `<div class="track"><span>${n} · ${name}</span><span class="bar"><i style="width:${p * 100}%;background:${n < T.level ? COLORS.green : COLORS.red}"></i></span><span class="st">${label}</span></div>`; }).join('');
   // une seule voix pour la salle : NOVA pose ses questions sur l'écran principal
-  if (isMain() && T.level === 2) { const q = [...T.log].reverse().find(m => m.n); if (q && spoken !== q.n) { spoken = q.n; const n = T.q + 1; later(() => { if (S.team.level === 2 && S.team.q === n - 1) say(`nova-q${n}.mp3`, q.n); }, 1800); } } // après le son de réussite
-  if (S.boxOpen && !lastBox) Sfx.play('boites'); else if (T.level > lastLevel) Sfx.play('niveau');
-  lastBox = S.boxOpen; lastLevel = T.level;
+  if (isMain() && T.level === 2 && !S.scene) { const q = [...T.log].reverse().find(m => m.n); if (q && spoken !== q.n) { spoken = q.n; const n = T.q + 1; later(() => { if (S.team.level === 2 && S.team.q === n - 1 && !S.scene) say(`nova-q${n}.mp3`, q.n); }, 1800); } } // après le son de réussite
+  // niveau réussi : le son est dans la scène de NOVA ; boîtes ouvertes pendant une scène : le son attend la fin
+  if (!S.scene) { if (S.boxOpen && !lastBox) Sfx.play('boites'); lastBox = S.boxOpen; }
+  lastLevel = T.level;
   roomVoicemail();
   if (!isPuzzle()) return;
 
@@ -386,7 +421,8 @@ function renderGame() {
         <div class="chat" id="chat"></div>
         <div class="ask"><input id="ans" placeholder="Type your sentence" autocomplete="off"><button class="go" id="send">Send</button></div><div class="fb" id="fb"></div></div>`;
       const go = async () => { const input = $('#ans'), v = input.value.trim(); if (!v) return; const r = await send(v); if (r && (r.ok || r.locked)) input.value = ''; };
-      $('#send').onclick = go; $('#ans').onkeydown = e => e.key === 'Enter' && go(); if (!MIRROR) $('#ans').focus();
+      $('#send').onclick = go; $('#ans').onkeydown = e => { if (e.key === 'Enter') go(); }; // accolades obligatoires : renvoyer false annule la touche
+      focusField();
     }
     $('#chat').innerHTML = T.log.slice(-4).map(m => m.n ? `<div class="m n"><small>NOVA</small>${esc(m.n)}</div>` : `<div class="m u">${esc(m.u)}</div>`).join('');
   }
@@ -428,14 +464,16 @@ function renderGame() {
   if (T.words.length && T.level < 4) P.insertAdjacentHTML('beforeend', `<div class="tray">WORDS FROM NOVA ${T.words.map(w => `<b>${w}</b>`).join('')}</div>`);
   applyActivity();
 }
+// curseur dans le champ de la question, jamais sous une scène ; en mode dev, les 3 PC se le voleraient
+function focusField() { if (!MIRROR && !DEV && !S.scene) $('#ans')?.focus(); }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function shuffle(a, seed) { let h = [...seed].reduce((x, c) => x * 31 + c.charCodeAt(0), 7) >>> 0; for (let i = a.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 let sending = false;
 async function send(value) {
   if (sending) return; sending = true;
+  const fb = $('#fb'); // pris avant l'envoi : le message ne doit pas apparaître dans le niveau suivant
   const r = await post('/api/answer', { value }); sending = false;
-  const fb = $('#fb');
   if (r.ok) { if (fb) { fb.className = 'fb okc'; fb.textContent = r.msg; } }
   else {
     if (fb) { fb.className = 'fb'; fb.textContent = r.msg || 'Error.'; }
@@ -446,9 +484,10 @@ async function send(value) {
 
 function onFlash(f) {
   const fl = $('#flash'); fl.style.background = f.type === 'error' ? '#ff1f2e' : COLORS.green;
-  fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+  fl.classList.remove('eclair'); void fl.offsetWidth;
+  if (f.type === 'error' || !S.scene) fl.classList.add('eclair'); // niveau réussi : la scène a déjà son écran vert
   if (f.type === 'error') Sfx.play('erreur');
-  else if (S.stage === 'game' && S.team.level === lastLevel) Sfx.play('bon'); // niveau terminé : renderGame joue « niveau »
+  else if (S.stage === 'game' && S.team.level === lastLevel) Sfx.play('bon');
 }
 
 const TAUNTS = ['I can see you.', 'Your time is running out.', 'Humans are so slow.', 'Do not trust each other.', 'I am learning from you.', 'Midnight is coming.', 'Nobody will help you.'];
@@ -456,10 +495,10 @@ function taunts() {
   let i = 0;
   const show = () => {
     if (!S || S.stage !== 'game') return;
-    if (talking) return later(show, 4000);
+    if (talking || S.scene) return later(show, 4000);
     const n = i++ % TAUNTS.length, t = TAUNTS[n];
     [$('#lightTaunt'), $('#mainTaunt')].forEach(el => { el.textContent = t; el.classList.add('on'); });
-    if (left() > 14000) { Sfx.glitch(); later(() => say(`nova-taunt${n + 1}.mp3`, t), 350); }
+    if (left() > 14000) { Sfx.glitch(); later(() => { if (!S.scene) say(`nova-taunt${n + 1}.mp3`, t); }, 350); }
     later(() => [$('#lightTaunt'), $('#mainTaunt')].forEach(el => el.classList.remove('on')), 5000);
     later(show, 45000);
   };
@@ -470,6 +509,7 @@ function taunts() {
 let countdown = null, lastTen = 0;
 function tick() {
   if (!S) return;
+  sceneReply();
   const ms = left(), txt = mmss(ms), urgent = S.stage === 'game' && ms <= 60000;
   ['#hudClock', '#lightClock', '#mainClock'].forEach(s => $(s).textContent = txt);
   document.body.classList.toggle('urgent', urgent);

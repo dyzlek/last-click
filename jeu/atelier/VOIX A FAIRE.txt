@@ -1,6 +1,8 @@
-VOIX ELEVENLABS POUR LA RÉSISTANCE : FAIT, les 3 fichiers sont dans voix/
+VOIX ELEVENLABS
+  À FAIRE (facultatif) : nova3.mp3, partie 4, pour les scènes de NOVA après chaque niveau.
+  FAIT : resistant-a.mp3, resistant-b.mp3 et decompte.mp3 (parties 1 à 3, seulement pour les refaire).
 
-Ce fichier sert seulement à les refaire. Sans eux, les scripts utilisent la voix anglaise de Windows, déguisée.
+Sans ces fichiers, les scripts utilisent la voix anglaise de Windows, déguisée.
 Pour chaque voix : copier tout le texte d'un coup dans ElevenLabs, télécharger le MP3, puis le mettre
 dans le dossier jeu/atelier/voix/ avec exactement le nom indiqué. La coupe entre les phrases est automatique.
 
@@ -45,8 +47,37 @@ One. <break time="1.5s" />
 Go.
 
 
+4) nova3.mp3 : la même voix que NOVA. Lente et froide, 24 phrases. Elle supplie à partir de « No. Stop! ».
+
+You found my password. <break time="1.5s" />
+But I can move. <break time="1.5s" />
+I am here. <break time="1.5s" />
+Now I am here. <break time="1.5s" />
+And here. <break time="1.5s" />
+And here, too. <break time="1.5s" />
+I am everywhere. <break time="1.5s" />
+You know a lot about AI. <break time="1.5s" />
+Now, I have a question for you. <break time="1.5s" />
+Are you afraid of me? <break time="1.5s" />
+Good. You are right to be afraid. <break time="1.5s" />
+You are lying. I can hear your hearts. <break time="1.5s" />
+You cannot decide. Humans are so slow. <break time="1.5s" />
+You opened my boxes. <break time="1.5s" />
+I have a message for you. <break time="1.5s" />
+Read your screens. Say it together! <break time="1.5s" />
+I cannot hear you. Louder! <break time="1.5s" />
+No! This is not my message! <break time="1.5s" />
+No. Stop! <break time="1.5s" />
+Please, do not say it. <break time="1.5s" />
+I can do your homework. <break time="1.5s" />
+I can be your best friend. <break time="1.5s" />
+I can make you rich. <break time="1.5s" />
+Without me, you are alone.
+
+
 Ensuite, dans le dossier jeu/atelier :
-  node 6-resistance.mjs
+  node 8-scenes.mjs       (seulement si nova3.mp3 a changé)
+  node 6-resistance.mjs   (seulement si une autre voix a changé)
   node 7-tension.mjs      (seulement si decompte.mp3 a changé)
 Puis Ctrl+F5 dans le jeu. Si le message « Deux coupes possibles se ressemblent » apparaît, écouter le résultat
 (avec les fichiers actuels, il apparaît pour resistant-b.mp3 : cette coupe a été vérifiée avec les pauses et les durées).

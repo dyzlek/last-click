@@ -1,4 +1,4 @@
-// Outils communs à 6-resistance.mjs et 7-tension.mjs : sons de base, voix des résistants, décompte de NOVA.
+// Outils communs à 1-voix.mjs, 6-resistance.mjs, 7-tension.mjs et 8-scenes.mjs : effet de voix de NOVA, sons de base, voix des résistants, décompte de NOVA.
 // Voix : fichiers ElevenLabs s'ils existent dans voix/ (resistant-a.mp3, resistant-b.mp3, decompte.mp3), sinon la voix
 // anglaise de Windows (Zira), déguisée. Une phrase par ligne, une vraie pause entre les phrases.
 import { execFileSync } from 'node:child_process';
@@ -36,14 +36,20 @@ export function split(b, texts) {
   const rate = voiced / size.reduce((x, y) => x + y, 0), mid = gaps.map(([x, y]) => (x + y) / 2 / SR), from = [0, ...gaps.map(g => g[1] / SR)], to = [...gaps.map(g => g[0] / SR), dur(b)];
   const speech = (i, j) => { let t = 0; for (let k = i; k <= j; k++) t += to[k] - from[k]; return t; }; // sans les pauses internes
   const typical = gaps.map(([x, y]) => (y - x) / SR).sort((x, y) => y - x)[Math.floor((count - 1) / 2)];
-  let best = { cost: Infinity }, second = Infinity;
-  const search = (k, first, cost, ends) => { // k : phrase en cours, first : premier morceau
-    if (cost >= second) return;
-    const fit = j => Math.log(speech(first, j) / (rate * size[k])) ** 2;
-    if (k === count - 1) { cost += fit(gaps.length); if (cost < best.cost) { second = best.cost; best = { cost, ends }; } else second = Math.min(second, cost); return; }
-    for (let j = first; gaps.length - j >= count - 1 - k; j++) search(k + 1, j + 1, cost + fit(j) - .12 * Math.log((gaps[j][1] - gaps[j][0]) / SR / typical), [...ends, j]);
-  };
-  search(0, 0, 0, []);
+  // two[j] : les deux meilleures façons de finir la phrase en cours sur le morceau j
+  const fit = (k, x, y) => Math.log(speech(x, y) / (rate * size[k])) ** 2, pause = y => y === gaps.length ? 0 : -.12 * Math.log((gaps[y][1] - gaps[y][0]) / SR / typical);
+  let two = gaps.map((_, y) => [{ cost: fit(0, 0, y) + pause(y), ends: [y] }]);
+  if (count === 1) two = [...gaps.map(() => []), [{ cost: 0, ends: [gaps.length] }]];
+  for (let k = 1; k < count; k++) {
+    const next = Array.from({ length: gaps.length + 1 }, () => []);
+    for (let y = k; y <= gaps.length; y++) {
+      if ((k === count - 1) !== (y === gaps.length)) continue;
+      for (let x = k - 1; x < y; x++) for (const p of two[x] || []) next[y].push({ cost: p.cost + fit(k, x + 1, y) + pause(y), ends: [...p.ends, y] });
+      next[y] = next[y].sort((p, q) => p.cost - q.cost).slice(0, 2);
+    }
+    two = next;
+  }
+  const [best, other] = two[gaps.length], second = other ? other.cost : Infinity; best.ends.pop();
   if (second - best.cost < .15) console.log(`!! Deux coupes possibles se ressemblent (écart ${(second - best.cost).toFixed(2)}) : écouter le résultat`);
   const edges = [0, ...best.ends.map(j => mid[j]), dur(b)];
   const parts = texts.map((_, i) => trim(cut(b, edges[i], edges[i + 1])));
@@ -64,7 +70,7 @@ $s.SetOutputToNull(); $s.Dispose()`);
   rmSync(dir, { recursive: true });
   return out;
 }
-function speak(file, texts) { // [phrases, true si vraie voix ElevenLabs]
+export function speak(file, texts) { // [phrases, true si vraie voix ElevenLabs]
   const real = existsSync(path.join(DIR, 'voix', file));
   console.log(`${file} : ${real ? 'voix ElevenLabs' : 'absent, voix de Windows déguisée'}`);
   return [real ? split(load('voix/' + file), texts) : windows(texts), real];
@@ -90,6 +96,16 @@ export function resistance() {
   return out.sort((a, b) => a.at - b.at);
 }
 
+/* ───── NOVA : voix nette au centre, doublée plus grave, décalée à gauche et à droite, dans un grand espace ───── */
+export function nova(b, space = true) {
+  const main = fx(b, 'rubberband=pitch=0.92:pitchq=quality'), low = fx(b, 'rubberband=pitch=0.69:pitchq=quality'), sub = filt(fx(b, 'rubberband=pitch=0.46:pitchq=quality'), 'lp', 900);
+  const out = buf(dur(b) + .15);
+  add(out, main, 0, 1); add(out, drive(low, 1.8), .006, .34); add(out, sub, .004, .42);
+  add(out, low, .019, .3, -.8); add(out, low, .027, .3, .8);
+  const ring = env(filt(main.map(c => c.slice()), 'hp', 900), t => Math.sin(TAU * 62 * t)); add(out, ring, .003, .22);
+  const clear = fx(out, 'highpass=f=60,equalizer=f=3000:t=q:w=1.2:g=3.5,acompressor=threshold=-20dB:ratio=3:attack=5:release=120:makeup=1.5');
+  return level(space ? reverb(clear, { decay: 1.7, wet: .2, pre: .03, bright: 5200 }) : clear, -17.5);
+}
 /* ───── NOVA compte : voix très grave, précédée d'un souffle à l'envers ───── */
 const WORDS = ['Ten.', 'Nine.', 'Eight.', 'Seven.', 'Six.', 'Five.', 'Four.', 'Three.', 'Two.', 'One.', 'Go.'];
 export function countdown() { // { 10: son, …, 1: son, 0: « Go » } ; la voix commence à PRE secondes

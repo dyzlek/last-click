@@ -145,8 +145,6 @@ const chime = (notes, gap, len = 1.6) => { // carillon doux, proche d'un vibraph
   notes.forEach((f, i) => { for (const [k, g, d] of [[1, 1, 3], [2, .25, 5], [3.93, .18, 11], [9.2, .05, 25]]) add(b, env(osc(len, f * k), t => g * Math.exp(-t * d) * Math.min(1, t * 500)), i * gap, .3, (i % 2 ? .25 : -.25)); });
   return b;
 };
-{ const b = buf(2.4); add(b, lock(), 0, .8); add(b, chime([659.3, 987.8], .13), .1, .7); save(level(reverb(b, { decay: 1.4, wet: .25 }), -19), 'sfx/bon.ogg'); }
-{ const b = buf(4); add(b, lock(), 0, .9); add(b, filt(boom(.7, 1.6), 'lp', 900), .25, .6); add(b, chime([523.3, 659.3, 784, 1046.5], .12, 2), .3, .75); save(level(reverb(b, { decay: 2.2, wet: .3 }), -17.5), 'sfx/niveau.ogg'); }
 { // les boîtes : gros verrou et porte lourde
   const b = buf(3.6), l = lock(); add(b, l, 0, .9); add(b, speed(l, .55), .25, 1); add(b, speed(l, .4), .9, .8); add(b, boom(1, 2.6), 1.25, .9);
   save(level(reverb(b, { decay: 2.8, wet: .38, bright: 3500 }), -16.5), 'sfx/boites.ogg');

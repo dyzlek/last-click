@@ -17,7 +17,8 @@ Tout s'enchaîne automatiquement après le diaporama :
 3. **Breaking news** : dessin animé sur une vieille télé
 4. **NOVA** parle, des fenêtres de caméra envahissent l'écran
 5. **La Résistance** pirate l'écran et donne les règles
-6. **Le jeu** : mot de passe, questions, boîtes, phrase secrète
+6. **Le jeu** : mot de passe, questions, boîtes, phrase secrète. Après chaque niveau, une scène de NOVA (environ 30 s)
+   arrête le chrono, avec une image différente sur chaque écran, un vote et un message à dire ensemble
 
 ## Les ordinateurs
 
@@ -74,4 +75,4 @@ les fichiers intermédiaires ne sont pas dans le dépôt.
 
 ## Crédits
 
-Sons : [jeu/CREDITS.txt](jeu/CREDITS.txt). Photos : [diaporama/img/CREDITS.txt](diaporama/img/CREDITS.txt). Voix : ElevenLabs.
+Sons : [jeu/CREDITS.txt](jeu/CREDITS.txt). Photos : [diaporama/img/CREDITS.txt](diaporama/img/CREDITS.txt). Voix : ElevenLabs, et voix de Windows pour les scènes de NOVA entre les niveaux.

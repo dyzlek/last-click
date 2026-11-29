@@ -61,9 +61,11 @@ button.danger { color: #ff8a92; }
   <h2>Chrono</h2>
   <div class="row3"><button data-a="submin">− 1 min</button><button data-a="pause" id="pause">Pause</button><button data-a="addmin">+ 1 min</button></div>
 
+  <div class="pcs" id="total" style="margin-top:8px"></div>
+
   <h2>La classe</h2>
   <div class="team"><div><b id="lv"></b><span><em class="lk"></em></span></div>
-    <button data-a="unlock">Débloquer</button><button data-a="skip">Passer ▶</button></div>
+    <button data-a="unlock">Débloquer</button><button data-a="skip" id="skip">Passer ▶</button></div>
 
   <h2>Secours</h2>
   <button data-a="reset" class="danger" style="width:100%">Tout remettre à zéro</button>
@@ -90,7 +92,7 @@ async function login() {
   } else LC.connect('control', { state: onState });
   setInterval(clock, 250);
 }
-$('#enter').onclick = login; $('#code').onkeydown = e => e.key === 'Enter' && login();
+$('#enter').onclick = login; $('#code').onkeydown = e => { if (e.key === 'Enter') login(); };
 if (code) { $('#code').value = code; login(); }
 
 document.addEventListener('click', e => {
@@ -106,13 +108,17 @@ document.addEventListener('click', e => {
 });
 const left = () => S.timer.running ? Math.max(0, S.timer.endsAt - (Date.now() + offset)) : S.timer.left;
 function clock() { if (!S) return; const s = Math.ceil(left() / 1000); $('#clock').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  const t = S.began ? Math.floor((Date.now() + offset - S.began) / 1000) : 0; // depuis le début de l'exposé
+  $('#total').textContent = S.began ? `Durée totale : ${Math.floor(t / 60)} min ${String(t % 60).padStart(2, '0')} ${t >= 1200 ? '(20 min atteintes)' : '(objectif : 20 min)'}` : 'Durée totale : commence avec l\'exposé';
+  $('#total').style.color = t >= 1200 ? 'var(--ok)' : '';
   const l = S.team.lockUntil - (Date.now() + offset); $('.lk').textContent = l > 0 ? `bloqué ${Math.ceil(l / 1000)} s` : 'pas bloqué'; }
 function draw() {
-  $('#stage').textContent = STAGES[S.stage] + (S.stage === 'talk' ? ` · étape ${S.talk}` : '');
+  $('#stage').textContent = S.scene ? `Scène de NOVA ${S.scene.n}/4 · chrono arrêté` : STAGES[S.stage] + (S.stage === 'talk' ? ` · étape ${S.talk}` : '');
   const r = S.roles || {};
   $('#pcs').textContent = `énigmes ${(r.pc1 || 0) + (r.pc2 || 0) + (r.pc3 || 0)}/3 · principal ${r.main || 0}${r.light ? ` · lumière ${r.light}` : ''}`;
   $$('.flow button').forEach(b => b.classList.toggle('cur', b.dataset.stage === S.stage || (b.dataset.a === 'start' && S.stage === 'game' && !S.boxOpen) || (b.dataset.a === 'box' && S.boxOpen && S.stage === 'game')));
-  $('#pause').textContent = S.timer.running ? 'Pause' : 'Reprendre';
+  $('#pause').textContent = (S.scene ? S.scene.run : S.timer.running) ? 'Pause' : 'Reprendre';
+  $('#skip').textContent = S.scene ? 'Passer la scène ▶' : 'Passer ▶';
   const t = S.team; $('#lv').textContent = `Niveau ${Math.min(t.level, 5)} · ${LV[t.level]}${t.level === 2 ? ` (${t.q}/3)` : ''}`;
   clock();
 }
