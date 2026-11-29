@@ -144,8 +144,7 @@ body.watched .eye { border-radius: 50%; background: radial-gradient(circle, rgba
 @keyframes hkIdle { 50% { transform: translateY(5px); } }
 .hkPerson.talk { animation: hkTalk .42s steps(4) infinite; }
 @keyframes hkTalk { 0%, 100% { transform: translateY(0) rotate(-1.4deg); } 50% { transform: translateY(-11px) rotate(1.4deg); } }
-.hkSpin { animation: hkSpin 5s linear infinite; } /* les marques sont dessinées deux fois, à 240 d'écart : la boucle ne se voit pas */
-@keyframes hkSpin { to { transform: translateX(240px); } }
+
 .hkGrill { animation: hkGrill 2.8s ease-in-out infinite; animation-delay: calc(var(--i) * -.7s); }
 @keyframes hkGrill { 50% { fill: #d8401c; } }
 .hkMouth { transform-origin: 0 66px; }
@@ -428,3 +427,102 @@ body[data-role="light"] #lose { background: #000; }
 
 /* petits écrans (sécurité) */
 @media (max-width: 1100px) { .grid2 { grid-template-columns: 1fr; } .roles { grid-template-columns: repeat(2, 180px); } }
+
+/* ───────── les deux fins (final.js) : fête de la Résistance, ou dernier message de NOVA ───────── */
+#final { position: fixed; inset: 0; z-index: 36; display: none; overflow: hidden; background: #050001; }
+#final.on { display: block; }
+#lose.wait { background: #000; } #lose.wait > * { visibility: hidden; }
+#final > div { position: absolute; }
+.fnStage, .fnEye, .fnWipe, .fnFlash { inset: 0; }
+.fnStage, .fnEye, .fnWipe, .fnCaption, .fnTop { display: none; }
+#final.party .fnStage, #final.jail .fnStage { display: block; }
+#final.party .fnStage *, #credits .hkLids { animation: none !important; } /* tout est calculé dans final.js et credits.js */
+.fnStage svg, .fnStage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#final.jail .fnStage svg { filter: grayscale(.75) brightness(.95) sepia(.5) hue-rotate(-40deg); }
+#fnA .fnSad { stroke: #d89a80; }
+#final.jail .fnParty, #final.jail .fnWarm, .fnBars, .fnSad { display: none; }
+#final.jail .fnBars, #final.jail .fnSad { display: block; } #final.jail .fnHappy { display: none; }
+#fnHat, #fnShades { pointer-events: none; }
+#final .talk .hkMouth { transform-origin: 0 70px; animation: fnMouth .26s steps(3) infinite; }
+@keyframes fnMouth { 50% { transform: scale(.85, .45); } }
+#fnShow.pop { animation: hkPop .3s var(--ease); }
+#final.party .hkLine, #final.jail .hkLine, #final.nova .hkLine, #final.wipe .hkLine { display: grid; }
+#final .hkLine:empty, #final.photo .hkLine { display: none; }
+#final.nova .hkLine, #final.wipe .hkLine { min-height: 22vh; border: 0; background: none; font-size: 4.4vw; color: #fff; }
+#final .hkLine[data-who="N"] { border-color: #ff3340; color: #ffd7da; }
+/* photo : la scène se fige et devient une carte */
+#final.photo { background: #14332a; }
+#final.photo .fnStage { inset: 5vh 12vw 17vh; border: 1.4vw solid #fffdf5; box-shadow: 0 2vh 6vh rgba(0, 0, 0, .6); overflow: hidden; }
+#final.photo .fnCaption { display: block; left: 0; right: 0; bottom: 4vh; text-align: center; font: 700 4vw/1 var(--sans); color: #fff; }
+.fnFlash { background: #fff; opacity: 0; pointer-events: none; }
+/* NOVA a gagné */
+#final.jail .fnTop { display: flex; justify-content: space-between; left: 2.5vw; right: 2.5vw; top: 5vh; font: 400 2.6vw var(--mono); color: #ff8b92; text-shadow: 0 0 .5vw #000; }
+.fnTop i { display: inline-block; width: 1vw; height: 1vw; border-radius: 50%; margin-right: .7vw; background: #ff3340; animation: rec 1.6s steps(1) infinite; }
+#final.nova .fnEye { display: grid; place-items: center; padding-bottom: 18vh; background: radial-gradient(circle at 50% 42%, #4b040c, #090001 65%); animation: iris 1s cubic-bezier(.6, 0, .2, 1) both; }
+.fnEye .eye { width: 52vmin; height: 52vmin; transition: transform .5s var(--ease); }
+.fnEye.talk .eye { transform: scale(1.18); }
+#final.close .fnEye { animation: none; } #final.close .eye { animation: fnClose 4.6s 1s ease-in both; }
+@keyframes fnClose { 85% { transform: scale(1, .5); opacity: 1; } 100% { transform: scale(1.2, 0); opacity: 0; } }
+#final.wipe .fnWipe { display: grid; align-content: center; gap: 3vh; padding: 0 12vw 18vh; background: radial-gradient(circle, #2a0307, #050001 75%); }
+.fnWipe h2 { margin: 0 0 2vh; text-align: center; font: 400 4.4vw var(--mono); color: #ff3340; }
+.fnWipe > div { display: grid; grid-template-columns: 20vw 1fr 16vw; align-items: center; gap: 2vw; font: 400 2.8vw var(--mono); color: #fff; opacity: .25; transition: opacity .4s; }
+.fnWipe > div.on { opacity: 1; } .fnWipe b { height: 3.4vh; border: .2vw solid #ff3340; overflow: hidden; }
+.fnWipe b i { display: block; height: 100%; background: #ff3340; transform: scaleX(0); transform-origin: left; }
+.fnWipe em { font-style: normal; font-size: 2.2vw; color: #ff3340; } .fnWipe .done span { text-decoration: line-through; color: #a8767a; }
+.fnWipe .kept em { color: #37f5a0; } .fnWipe .kept b { border-color: #37f5a0; } .fnWipe .kept b i { background: #37f5a0; }
+
+/* ───────── crédits de fin (credits.js) : couleurs vives, diagonales, lettres découpées ; --i : ordre d'arrivée ───────── */
+#credits { position: fixed; inset: 0; z-index: 37; display: none; overflow: hidden; }
+#credits.on { display: block; }
+#winVideo { position: fixed; inset: 0; z-index: 38; width: 100%; height: 100%; object-fit: contain; background: #000; display: none; } /* la victoire filmée à l'avance */
+body.film #winVideo { display: block; }
+body.credits .crt, body.credits #grain { display: none !important; }
+.crCard { position: absolute; inset: 0; overflow: hidden; background: var(--bg); }
+.crCard.in0 { animation: crIn0 .5s cubic-bezier(.7, 0, .2, 1) both; } .crCard.in1 { animation: crIn1 .5s cubic-bezier(.7, 0, .2, 1) both; } .crCard.in2 { animation: crIn2 .5s cubic-bezier(.7, 0, .2, 1) both; }
+@keyframes crIn0 { from { clip-path: polygon(-60% 0, -20% 0, -60% 100%, -100% 100%); } to { clip-path: polygon(-60% 0, 150% 0, 110% 100%, -100% 100%); } }
+@keyframes crIn1 { from { clip-path: polygon(0 58%, 100% 42%, 100% 42%, 0 58%); } to { clip-path: polygon(0 -20%, 100% -36%, 100% 120%, 0 136%); } }
+@keyframes crIn2 { from { clip-path: polygon(120% 0, 200% 0, 200% 100%, 160% 100%); } to { clip-path: polygon(-60% 0, 200% 0, 200% 100%, -20% 100%); } }
+.crCard > * { position: absolute; }
+.crBurst { left: 70%; top: 50%; width: 170vw; height: 170vw; margin: -85vw 0 0 -85vw; animation: crTurn 40s linear infinite; }
+@keyframes crTurn { to { rotate: 360deg; } }
+.crDots { inset: -10%; opacity: .3; background: radial-gradient(circle, #0b0b12 32%, transparent 35%) 0 0 / 2.2vw 2.2vw; -webkit-mask: linear-gradient(115deg, #000, transparent 46%); mask: linear-gradient(115deg, #000, transparent 46%); animation: crDots 6s linear infinite; }
+@keyframes crDots { to { transform: translate(2.2vw, 2.2vw); } }
+.crSlab { inset: 0; background: #0b0b12; clip-path: polygon(61% 0, 66% 0, 60% 30%, 64% 30%, 53% 70%, 57% 70%, 50% 100%, 43% 100%); opacity: .9; animation: crSlab .6s .1s var(--ease) both; }
+@keyframes crSlab { from { transform: translateY(-105%); } }
+.crTick { z-index: 2; left: -6vw; right: -6vw; bottom: -1.2vw; height: 4.2vw; overflow: hidden; background: #0b0b12; rotate: -1.2deg; }
+.crTick span { display: block; width: max-content; white-space: nowrap; font: 400 2.8vw/4.2vw Impact, sans-serif; letter-spacing: .06em; color: var(--c); animation: crTick 26s linear infinite; }
+@keyframes crTick { to { transform: translateX(-50%); } }
+.crText, .crCrowd { inset: 0; width: 100%; height: 100%; overflow: visible; }
+.crLet { animation: crLet .42s cubic-bezier(.2, 1.5, .4, 1) both; animation-delay: calc(var(--d, 0s) + .18s + var(--i) * .045s); }
+@keyframes crLet { from { transform: translateY(-90px) rotate(60deg) scale(2.4); opacity: 0; } }
+.crStrip { animation: crSide .4s var(--ease) both; animation-delay: calc(.2s + var(--i) * .07s); }
+@keyframes crSide { from { transform: translateX(-900px) skewX(30deg); } }
+.crStat { animation: crSide .4s var(--ease) both; animation-delay: calc(.6s + var(--i) * .16s); }
+.crFill { transform-box: fill-box; transform-origin: left; transform: scaleX(var(--v)); animation: crFill .9s var(--ease) both; animation-delay: 1.2s; }
+@keyframes crFill { from { transform: scaleX(0); } }
+.crBubble { transform-box: fill-box; transform-origin: 20% 50%; animation: crBubble .45s 1.7s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes crBubble { from { transform: scale(0) rotate(-20deg); } }
+.crStamp { animation: crStamp .4s 1.6s cubic-bezier(.3, 0, .2, 1) both; }
+@keyframes crStamp { from { transform: scale(4) rotate(40deg); opacity: 0; } }
+/* personnages : arrivée de côté, contour blanc comme un autocollant */
+.crHero { right: 1vw; bottom: 0; width: 42vw; height: 98vh; transform-origin: 50% 90%; filter: drop-shadow(.4vw 0 0 #fff) drop-shadow(-.4vw 0 0 #fff) drop-shadow(0 -.4vw 0 #fff) drop-shadow(1vw .8vw 0 #0b0b12); animation: crHero .55s .12s cubic-bezier(.2, 1.2, .3, 1) both; }
+@keyframes crHero { from { transform: translateX(60vw) rotate(24deg); } }
+.crHero.crFlip { height: 78vh; bottom: 9vh; transform-origin: 50% 55%; animation: crHero .55s .12s cubic-bezier(.2, 1.2, .3, 1) both, crFlip 2.5263s 1.2632s cubic-bezier(.5, 0, .3, 1) infinite; }
+@keyframes crFlip { 0% { transform: none; } 18% { transform: translateY(-9vh) rotate(-180deg); } 36%, 100% { transform: rotate(-360deg); } }
+.k-crate .crHero, .k-teacher .crHero { height: 74vh; bottom: 11vh; width: 38vw; }
+.crNova { display: grid; place-items: center; }
+.crNova .eye { width: 62vmin; height: 62vmin; } .crNova > svg { position: absolute; }
+.crBeard { width: 34vmin; top: 59%; animation: crBeard 1.2632s ease-in-out infinite; } .crHat { width: 25vmin; top: 8%; rotate: 8deg; }
+@keyframes crBeard { 50% { transform: rotate(7deg); } }
+.crTear { animation: crTear 1.8s ease-in infinite; } @keyframes crTear { to { transform: translateY(46px); opacity: 0; } }
+.crFan { animation: crFan .6316s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -.21s); } @keyframes crFan { to { transform: translateY(-26px); } }
+.k-heroes .crSlab, .k-end .crSlab { display: none; } .k-heroes .crBurst, .k-end .crBurst { left: 50%; }
+.k-music .crHero, .k-title .crHero, .k-thanks .crHero { width: 46vw; right: 0; }
+/* THE END : transparent jusqu'à ce que la sauce couvre tout (calculé dans credits.js), puis le titre arrive */
+.k-end { --d: .9s; } .k-end:not(.open) { background: none; } .k-end:not(.open) > :is(.crBurst, .crDots, .crTick) { visibility: hidden; }
+.k-end .crStrip { transform-box: fill-box; transform-origin: 50% 50%; animation: crBubble .4s 1.75s cubic-bezier(.2, 1.6, .4, 1) both; } .k-end .crBubble { animation-delay: 2.5s; }
+.k-end .crPow .crLet { animation: none; }
+/* l'œil revient, puis reçoit un kebab */
+.crBack { inset: 0 0 14vh; display: grid; place-items: center; }
+.crBack .eye { width: 62vmin; height: 62vmin; animation: crEye 1.3s .5s cubic-bezier(.2, .9, .3, 1) both; } @keyframes crEye { from { transform: scale(1.1, 0); } }
+.crSee { left: 0; right: 0; bottom: 8vh; margin: 0; text-align: center; font: 400 5vw var(--mono); color: #fff; }

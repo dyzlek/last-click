@@ -204,7 +204,7 @@ function sceneTts(n, at) { // fichier manquant : la voix de Windows lit les phra
   INTERLUDES.all[n].lines.filter(([t]) => t >= el).forEach(([t, line]) => later(() => { if (sceneAt === at) tts(line, NOVA_VOICE); }, (t - el) * 1000));
 }
 function leave(st) {
-  clearLater(); hush(); Sfx.clear(); Eyes.hide(); Hack.stop(); Scenes.stop(); sceneAt = 0; countdown = null;
+  clearLater(); hush(); Sfx.clear(); Eyes.hide(); Hack.stop(); leaveWin(); Scenes.stop(); sceneAt = 0; countdown = null;
   if (st === 'news') { $('#newsVideo').pause(); }
 }
 
@@ -233,7 +233,6 @@ function move(from, to, old) {
     old.classList.remove('out', 'out-' + out); next.classList.remove('in-' + into); clean();
   };
 }
-const WIN_END = 93;
 function enter(st) {
   const el = now() - S.at;
   if (st === 'talk') enterTalk();
@@ -255,9 +254,20 @@ function enter(st) {
     Sfx.play('ambiance', { loop: true, rise: 5 }); taunts();
   }
   if (st === 'sayit' && fresh) Sfx.play('final');
-  // victoire : NOVA s'éteint, puis la musique (WIN_END : durée de victoire.mp3)
-  if (st === 'win' && el / 1000 < WIN_END - 1) scene('victoire.mp3', () => { if (fresh) say('nova-goodbye.mp3', 'Command accepted. Goodbye.'); });
-  if (st === 'lose') { if (fresh) Sfx.play('defaite'); Sfx.play('parasites', { loop: true, gain: .6, rise: 4 }); staticNoise(); }
+  // les deux fins : dessin dans final.js (la victoire est filmée à l'avance), son dans victoire.mp3 et defaite.mp3 (mêmes horaires, ending.js)
+  if (st === 'win') enterWin();
+  if (st === 'lose') Final.start(st, () => (now() - S.at) / 1000);
+  if (st === 'win' && el / 1000 < ENDING.win.end - 1) scene('victoire.mp3', () => { if (fresh) say('nova-goodbye.mp3', 'Command accepted. Goodbye.'); });
+  if (st === 'win') {
+    theme();
+    const a = current, from = S.at, t = () => (now() - from) / 1000; // recale les voix sur les bouches, juste avant la fête
+    later(() => { if (a && current === a && !a.paused && Math.abs(a.currentTime - t()) > .04) a.currentTime = t() + .02; }, Math.max(800, (ENDING.win.party - .5) * 1000 - el));
+  }
+  if (st === 'lose') { // dernier message de NOVA, puis NO SIGNAL
+    if (fresh) Sfx.play('defaite');
+    if (el / 1000 < ENDING.lose.off - 1) scene('defaite.mp3');
+    later(() => { Sfx.play('parasites', { loop: true, gain: .6, rise: 4 }); staticNoise(); }, Math.max(0, ENDING.lose.off * 1000 - el));
+  }
 }
 
 /* ───────── 1 · exposé ───────── */
@@ -339,6 +349,50 @@ function scene(file, onfail = () => {}, start = null) { // start : fonction qui 
   const fb = () => { if (current === a && !failed) { failed = true; onfail(); } };
   a.onerror = fb; a.onloadedmetadata = () => { const t = (now() - (start ? start() : stageAt)) / 1000; if (t > 1) a.currentTime = t; };
   a.play().catch(fb);
+}
+
+// victoire : vidéo muette faite par atelier/12-video-victoire.mjs (le son est à part). Tant qu'elle n'est pas prête, ou si elle manque,
+// la même scène est dessinée en direct (final.js et credits.js).
+let winFilm = null;
+function enterWin() {
+  const v = $('#winVideo'), from = S.at, t = () => (now() - from) / 1000, me = winFilm = { sync: () => {}, show: () => {} };
+  let drawn = false;
+  const live = () => { if (winFilm === me && !drawn) { drawn = true; Final.start('win', t); Credits.start(t); } };
+  const starts = Math.max(0, (ENDING.win.party - t()) * 1000);
+  if (MIRROR && !isMain()) return live(); // chez le game master, une seule copie de la vidéo suffit (données ngrok)
+  me.sync = () => { // se cale sur l'heure du serveur
+    if (winFilm !== me || !v.duration) return;
+    const end = t() >= v.duration - .1, to = end ? v.duration - .05 : t();
+    if (Math.abs(v.currentTime - to) > .06) v.currentTime = to;
+    if (end) v.pause(); else if (v.paused) v.play().catch(e => { if (e.name !== 'AbortError') live(); }); // AbortError : page cachée, on réessaie au retour
+  };
+  const show = me.show = () => { // la vidéo est prête : elle remplace le dessin
+    if (winFilm !== me || t() < ENDING.win.party || v.readyState < 2 || document.body.classList.contains('film')) return;
+    me.sync(); document.body.classList.add('film'); Final.stop(); Credits.stop(); drawn = true;
+    later(() => document.body.classList.add('credits'), Math.max(0, (ENDING.win.end - t()) * 1000));
+    later(me.sync, 1000); later(me.sync, Math.max(1500, (ENDING.win.end - 1 - t()) * 1000));
+  };
+  v.onerror = () => { if (winFilm !== me) return; document.body.classList.remove('film', 'credits'); drawn = false; later(live, Math.max(0, (ENDING.win.party - t()) * 1000)); };
+  v.onloadedmetadata = me.sync; v.oncanplay = show; v.muted = true; v.preload = 'auto';
+  v.src = isMain() && !MIRROR ? 'media/victoire.mp4' : 'media/victoire-mini.mp4';
+  later(() => { show(); if (!document.body.classList.contains('film')) live(); }, starts);
+}
+function leaveWin() {
+  const v = $('#winVideo'); Final.stop(); Credits.stop(); document.body.classList.remove('film', 'credits');
+  if (!winFilm) return; winFilm = null; v.onerror = v.oncanplay = v.onloadedmetadata = null; v.pause(); v.removeAttribute('src'); v.load();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && winFilm) { winFilm.sync(); winFilm.show(); } });
+
+// musique des crédits (écran principal seulement ; le serveur ne l'envoie qu'à ce PC). Sans le fichier, les crédits sont muets.
+function theme() {
+  if (!isMain() || muted) return;
+  const from = S.at, pos = () => (now() - from) / 1000 - ENDING.win.lead, end = ENDING.win.end - ENDING.win.lead + ENDING.win.credits.over;
+  if (pos() > end - 1) return;
+  later(() => {
+    const a = new Audio('generique.mp3'); extra = a;
+    const sync = () => { if (extra === a && !a.paused && Math.abs(a.currentTime - pos()) > .03) a.currentTime = pos() + .02; }; // le drop doit tomber pile
+    a.play().then(() => { sync(); later(sync, 1500); }).catch(() => {});
+  }, Math.max(0, -pos() * 1000));
 }
 
 /* ───────── 4 · NOVA ───────── */

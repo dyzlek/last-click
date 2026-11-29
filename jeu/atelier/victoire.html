@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- Page filmée par 12-video-victoire.mjs : NOVA s'éteint, la fête, puis les crédits. Aperçu : l'ouvrir et cliquer (sans le son). -->
+<html lang="en"><head><meta charset="utf-8"><title>Victoire</title><link rel="stylesheet" href="../public/style.css">
+<style>html, body { background: #000; } #win { display: block; }</style></head>
+<body data-stage="win" data-role="main">
+<div id="lose" hidden></div>
+<div id="win" class="screen"><div class="center"><h2>COMMAND ACCEPTED.</h2><p>Goodbye.</p></div></div>
+<div id="hack"></div><div id="final"></div>
+<script src="../public/resistance.js"></script>
+<script src="../public/hack.js"></script>
+<script src="../public/ending.js"></script>
+<script src="../public/voices.js"></script>
+<script src="../public/final.js"></script>
+<script src="../public/credits.js"></script>
+<script>
+// affiche l'image de la seconde t (depuis WIN)
+function renderAt(t) {
+  for (const a of document.getElementById('win').getAnimations()) { a.pause(); a.currentTime = t * 1000; }
+  Final.renderAt(t); Credits.renderAt(t);
+}
+renderAt(0);
+onclick = () => { const s = performance.now(), from = +new URLSearchParams(location.search).get('t') || 0, f = () => { renderAt(from + (performance.now() - s) / 1000); requestAnimationFrame(f); }; f(); };
+</script>
+</body></html>

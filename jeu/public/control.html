@@ -82,8 +82,8 @@ let S = null, offset = 0;
 const STAGES = { join: 'Accueil', talk: 'Exposé', alarm: 'Alarme', news: 'Breaking news', nova: 'NOVA', arrival: 'Arrivée', game: 'Jeu', sayit: 'SAY IT', win: 'Victoire', lose: 'Défaite' };
 const TODO = { // ce que les game masters doivent faire (rien d'automatique à partir de SAY IT)
   sayit: 'La classe dit la phrase tous ensemble. Pas assez fort : « Louder, humans! ». Réussi : clique sur WIN. Le chrono tourne encore !',
-  win: 'A : « You did it! » B : « You saved the internet. Thank you! » Ensuite, le débriefing (environ 3 min).',
-  lose: 'A : « Oh no. We lost. » B : « Here is the solution. » Ensuite, le débriefing (environ 3 min).',
+  win: 'Laissez la fête de la Résistance et les crédits (environ 3 min, jusqu’à THE END. Attention, NOVA revient juste avant : c’est une blague). Puis A : « You did it! » B : « You saved the internet. Thank you! » Ensuite, le débriefing (environ 3 min).',
+  lose: 'Laissez parler NOVA (environ 1 min, jusqu’à NO SIGNAL). Puis A : « Oh no. We lost. » B : « Here is the solution. » Ensuite, le débriefing (environ 3 min).',
 };
 const LV = ['', 'Mot de passe', 'Questions', 'Boîtes', 'Phrase', 'Fini'];
 const post = d => fetch('/api/control', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, ...d }) }).then(r => r.json());

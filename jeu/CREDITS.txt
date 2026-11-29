@@ -16,6 +16,12 @@ Les enregistrements ci-dessous viennent de Wikimedia Commons. Ils ont été MODI
 - "Tight door lock (Gravity Sound)", Gravity Sound, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
   https://commons.wikimedia.org/wiki/File:Tight_door_lock_(Gravity_Sound).wav
 
+MUSIQUE COMMERCIALE (pas une musique libre : ne pas la mettre en ligne) :
+- Crédits de fin : "Color Your Night", Lotus Juice, Azumi Takahashi, ATLUS Sound Team
+  (Persona 3 Reload Original Soundtrack), © ATLUS. Extrait coupé, volume changé, mélangé avec des bruitages.
+  Les fichiers restent sur le PC de Dylan : ils ne sont ni sur GitHub, ni accessibles par le lien internet.
+  Projet scolaire, sans lien avec ATLUS. Les dessins des crédits sont originaux.
+
 Domaine public ou CC0 (citation non obligatoire) :
 - "MainsBrum50Hz", Julo (auteur supposé par Wikimedia), Public domain
   https://commons.wikimedia.org/wiki/File:MainsBrum50Hz.ogg

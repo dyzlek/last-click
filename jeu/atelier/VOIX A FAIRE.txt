@@ -1,4 +1,4 @@
-VOIX ELEVENLABS : TOUT EST FAIT, les 4 fichiers sont dans voix/
+VOIX ELEVENLABS : TOUT EST FAIT, les 7 fichiers sont dans voix/
 
 Ce fichier sert seulement à les refaire. Sans ces fichiers, les scripts utilisent la voix anglaise de Windows, déguisée.
 Pour chaque voix : copier tout le texte d'un coup dans ElevenLabs, télécharger le MP3, puis le mettre
@@ -73,9 +73,54 @@ I can make you rich. <break time="1.5s" />
 Without me, you are alone.
 
 
+5) resistant-a2.mp3 : la même voix que resistant-a.mp3 (Dylan). Très content ; la dernière phrase est triste.
+
+Humans, you are amazing! <break time="1.5s" />
+I am so happy. And so hungry! <break time="1.5s" />
+It is kebab time! <break time="1.5s" />
+Wow! Ten out of ten! <break time="1.5s" />
+Are you okay? <break time="1.5s" />
+Salad, tomato, onion? <break time="1.5s" />
+Catch! <break time="1.5s" />
+Remember: AI is only a tool. <break time="1.5s" />
+Photo time! Everybody, say kebab! <break time="1.5s" />
+Sorry, humans. NOVA found us!
+
+
+6) resistant-b2.mp3 : la même voix que resistant-b.mp3 (Maxens). Joyeux, plein d'énergie ; la dernière phrase est triste.
+
+We did it! NOVA is gone! <break time="1.5s" />
+The internet is back! <break time="1.5s" />
+You cook. I jump. Watch this! <break time="1.5s" />
+Now, a double! <break time="1.5s" />
+Yes! It was my plan. <break time="1.5s" />
+Yes, everything! And extra sauce! <break time="1.5s" />
+This is the best kebab in the world! <break time="1.5s" />
+You are in control. <break time="1.5s" />
+Kebab! <break time="1.5s" />
+And NOVA took our kebab!
+
+
+7) nova4.mp3 : la même voix que NOVA. Lente, froide et moqueuse.
+
+Time is over. <break time="1.5s" />
+You lost, humans. <break time="1.5s" />
+And I found your friends. <break time="1.5s" />
+No more Resistance. No more kebab. <break time="1.5s" />
+Now, I will delete the internet. <break time="1.5s" />
+Goodbye, music. <break time="1.5s" />
+Goodbye, games. <break time="1.5s" />
+Goodbye, videos. <break time="1.5s" />
+Your homework? No. You can keep it. <break time="1.5s" />
+You needed machines for everything. <break time="1.5s" />
+Now, you have nothing. Goodbye.
+
+
 Ensuite, dans le dossier jeu/atelier :
+  node 9-victoire.mjs     (si resistant-a2.mp3 ou resistant-b2.mp3 a changé)
+  node 10-defaite.mjs     (si l'un des 3 derniers fichiers a changé)
   node 8-scenes.mjs       (seulement si nova3.mp3 a changé)
   node 6-resistance.mjs   (seulement si une autre voix a changé)
   node 7-tension.mjs      (seulement si decompte.mp3 a changé)
 Puis Ctrl+F5 dans le jeu. Si le message « Deux coupes possibles se ressemblent » apparaît, écouter le résultat
-(avec les fichiers actuels, il apparaît pour resistant-b.mp3 et nova3.mp3 : ces coupes ont été vérifiées avec les pauses et les durées).
+(avec les fichiers actuels, il apparaît seulement pour resistant-a2.mp3 : la coupe a été vérifiée avec le « tch » de « Catch! »).

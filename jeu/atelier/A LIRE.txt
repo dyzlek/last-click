@@ -14,13 +14,23 @@ Dans ce dossier, dans l'ordre :
   node 6-resistance.mjs  son de la scène de la Résistance (à refaire si ../public/resistance.js change)
   node 7-tension.mjs     dernière minute et sons de transition (utilise des sons de 1 et 2)
   node 8-scenes.mjs      son de réussite et scènes de NOVA après chaque niveau (à refaire si ../public/interludes.js change)
-  node 9-victoire.mjs    musique de la victoire (utilise des sons de 1 et 2 ; si sa durée change, changer WIN_END dans ../public/app.js)
+  node 9-victoire.mjs    victoire : NOVA s'éteint, musique et fête de la Résistance (à refaire si ../public/ending.js change)
+  node 10-defaite.mjs    défaite : dernier message de NOVA (à refaire si ../public/ending.js change)
+  node 11-generique.mjs  musique des crédits, drop calé sur leur début (à refaire si « credits », « end » ou « lead » change dans ../public/ending.js).
+                         Il faut sources/color-your-night.mp3 (pas sur GitHub). Résultat : ../prive/generique.mp3
+  node 12-video-victoire.mjs  filme la victoire (fête et crédits) à 60 images par seconde (long, plusieurs Go temporaires).
+                         À REFAIRE si ../public/ending.js, voices.js, final.js, credits.js, hack.js, resistance.js ou style.css change la victoire :
+                         le jeu montre la vidéo, pas le dessin. Essai rapide : node 12-video-victoire.mjs --test 34.8,100 dossier
+                         Aperçu sans le son : ouvrir victoire.html et cliquer (victoire.html?t=60 commence à 60 s).
 
-briques.mjs            outils communs à 1, 6, 7, 8 et 9 : effet de NOVA, découpe et voix (ElevenLabs si présent, sinon Windows)
+briques.mjs            outils communs à 1 et à 6 jusqu'à 11 : effet de NOVA, découpe et voix (ElevenLabs si présent, sinon Windows)
 VOIX A FAIRE.txt       textes ElevenLabs facultatifs
 
 Aperçu du dessin animé sans effet : ouvrir news.html et cliquer.
 Réglages de la télé et de la VHS : tele.html. Réglages du son abîmé : 3-news-son.mjs (parties 2 et 6).
 Résultat : ../public/media/ (news.mp4 : 1080p avec le son, pour l'écran principal ; news-mini.mp4 : 720p muet, pour les autres ; news.jpg, voix .mp3) et ../public/media/sfx/ (bruitages).
+Victoire : victoire.mp4 (1080p) et victoire-mini.mp4 (720p), muettes. Si elles manquent, la scène est dessinée en direct.
+../prive/victoire-complete.mp4 a aussi le son : elle contient la musique d'ATLUS, ne pas la mettre en ligne.
+9-victoire.mjs fabrique aussi ../public/voices.js (mouvements des bouches).
 Si une voix ou news.mp4 manque, le site utilise la voix de Windows ou les news codées.
 Si un bruitage manque, il n'est pas joué.

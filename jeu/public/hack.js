@@ -25,32 +25,41 @@ const Hack = (() => {
   const scarf = (y, w, fill, ink) => `<g filter="url(#hp)"><path d="M${-w},${y}Q0,${y + w * .42} ${w},${y}L${w * .92},${y + w * .4}Q0,${y + w * 1.5} ${-w * .92},${y + w * .4}z" fill="${fill}"/><text y="${y + w * .82}" text-anchor="middle" font-size="${w * .56}" fill="${ink}">R</text></g>`;
   // le grand : il touche presque la lampe
   const flag = '<g transform="translate(66 452)"><rect x="-36" y="-24" width="72" height="48" rx="4" fill="#e30a17" stroke="#f4f1ea" stroke-width="2.5"/><circle cx="-9" r="14" fill="#fff"/><circle cx="-5.2" r="11.2" fill="#e30a17"/><path d="M5,0L11.2,-2 11.2,-8.6 15.1,-3.3 21.3,-5.3 17.5,0 21.3,5.3 15.1,3.3 11.2,8.6 11.2,2z" fill="#fff"/></g>';
-  const tall = `<g transform="translate(296 0)"><g class="hkPerson" id="hkA">
-      <g filter="url(#hp)"><path d="M-112,352C-150,470 -150,600 -140,760M112,352C150,470 150,600 140,760" fill="none" stroke="#264d39" stroke-width="46" stroke-linecap="round"/>
+  // arms : les bras du corps (final.js les remplace par des bras qui bougent)
+  const tallArms = '<path d="M-112,352C-150,470 -150,600 -140,760M112,352C150,470 150,600 140,760" fill="none" stroke="#264d39" stroke-width="46" stroke-linecap="round"/>';
+  const tallBody = arms => `<g filter="url(#hp)">${arms}
         <path d="M-30,250h60v80h-60z" fill="#b98255"/><path d="M-124,370C-120,322 -70,306 0,306S120,322 124,370L116,760H-116z" fill="#2f5d45"/></g>
       <path d="M0,390V760" stroke="#12271d" stroke-width="5"/><path d="M-96,560h62M34,560h62" stroke="#12271d" stroke-width="5" stroke-linecap="round"/>${flag}${scarf(300, 78, '#e8e2d2', '#12271d')}
       ${head({ y: 186, k: .8, skin: '#d29b6b', shade: '#a56f45', hair: '#17110f', look: 8, brow: -97, browW: 15,
         hairline: 'M-126,-8C-160,-128 -104,-188 -30,-182C-6,-204 64,-200 86,-174C146,-154 148,-80 126,-8C120,-50 114,-82 92,-112C40,-100 -30,-128 -78,-108C-108,-88 -120,-48 -126,-8z',
         top: '<path d="M-82,-146C-50,-170 -10,-166 14,-150M32,-166C64,-168 90,-146 100,-122" fill="none" stroke="#3b2e2a" stroke-width="7" stroke-linecap="round"/>',
-        beard: '<path d="M-120,-8C-116,70 -70,114 0,114S116,70 120,-8C110,22 92,42 62,44Q0,28 -62,44C-92,42 -110,22 -120,-8z" fill="#241a17"/>' })}</g></g>`;
+        beard: '<path d="M-120,-8C-116,70 -70,114 0,114S116,70 120,-8C110,22 92,42 62,44Q0,28 -62,44C-92,42 -110,22 -120,-8z" fill="#241a17"/>' })}`;
   // Maxens : tout petit, sur une caisse, les tempes dégarnies (« golfs »)
-  const small = `<g transform="translate(1010 0)"><g filter="url(#hp)"><rect x="-92" y="562" width="184" height="170" fill="#7a5635"/><path d="M-92,584H92M-30,562V732M34,562V732" stroke="#4b3321" stroke-width="5"/></g><g class="hkPerson" id="hkB">
-      <g filter="url(#hp)"><path d="M-21,528v26M21,528v26" stroke="#1c2233" stroke-width="27"/><path d="M-42,558h36M6,558h36" stroke="#eee8dc" stroke-width="12" stroke-linecap="round"/>
-        <path d="M-50,478L-66,522M50,478L66,522" stroke="#2b3b5e" stroke-width="22" stroke-linecap="round"/><path d="M-56,484C-54,460 -30,452 0,452S54,460 56,484L48,540H-48z" fill="#34466e"/></g>${scarf(448, 40, '#e0a52e', '#141c30')}
+  const crate = '<g filter="url(#hp)"><rect x="-92" y="562" width="184" height="170" fill="#7a5635"/><path d="M-92,584H92M-30,562V732M34,562V732" stroke="#4b3321" stroke-width="5"/></g>';
+  const smallArms = '<path d="M-50,478L-66,522M50,478L66,522" stroke="#2b3b5e" stroke-width="22" stroke-linecap="round"/>';
+  const smallBody = arms => `<g filter="url(#hp)"><path d="M-21,528v26M21,528v26" stroke="#1c2233" stroke-width="27"/><path d="M-42,558h36M6,558h36" stroke="#eee8dc" stroke-width="12" stroke-linecap="round"/>
+        ${arms}<path d="M-56,484C-54,460 -30,452 0,452S54,460 56,484L48,540H-48z" fill="#34466e"/></g>${scarf(448, 40, '#e0a52e', '#141c30')}
       ${head({ y: 398, k: .56, skin: '#f6d3bd', shade: '#d79f85', hair: '#8a6038', look: -8, brow: -84, browW: 8,
         // cheveux fins en forme de M : une pointe au milieu, les tempes creusées (à l'intérieur de la tête, sinon on voit le mur)
         hairline: 'M-124,-12C-146,-100 -92,-160 0,-162S146,-100 124,-12C121,-38 115,-54 107,-66C105,-98 86,-123 62,-123C42,-121 30,-100 0,-95C-30,-100 -42,-121 -62,-123C-86,-123 -105,-98 -107,-66C-115,-54 -121,-38 -124,-12z',
-        top: '<path d="M-94,-90Q-86,-107 -68,-112M94,-90Q86,-107 68,-112" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".8"/>' })}</g></g>`;
-  // broche de kebab derrière le grand : tranches empilées (large en haut), gril qui rougeoie ; les marques grillées défilent, la viande a l'air de tourner
+        top: '<path d="M-94,-90Q-86,-107 -68,-112M94,-90Q86,-107 68,-112" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".8"/>' })}`;
+  const tall = `<g transform="translate(296 0)"><g class="hkPerson" id="hkA">${tallBody(tallArms)}</g></g>`;
+  const small = `<g transform="translate(1010 0)">${crate}<g class="hkPerson" id="hkB">${smallBody(smallArms)}</g></g>`;
+  // broche de kebab derrière le grand : tranches empilées (large en haut), gril qui rougeoie.
+  // Les marques grillées tournent vraiment autour de la viande (marks) : aucune découpe, donc rien ne peut dépasser.
+  const meatW = y => 80 - 30 * ((y + 190) / 380), grilled = Array.from({ length: 30 }, (_, i) => [(i % 5) * 1.257 + r() * .7, -166 + Math.floor(i / 5) * 62 + r() * 36, .13 + r() * .1]); // [angle, hauteur, demi-largeur]
+  const marks = t => grilled.map(([a0, y, half]) => {
+    const a = a0 + t * 1.1, w = meatW(y) - 3, x = v => (w * Math.sin(v)).toFixed(1), front = Math.cos(a) - .22; // visible devant seulement, plus étroite sur les bords
+    return front <= 0 ? '' : `M${x(a - half)},${y.toFixed(1)}Q${x(a)},${(y + 9 * Math.min(1, front * 2)).toFixed(1)} ${x(a + half)},${(y + 1).toFixed(1)}`;
+  }).join('') || 'M0,0';
   function kebab() {
-    const w = y => 80 - 30 * ((y + 190) / 380), meat = `M${-w(-190)},-190C-60,-204 60,-204 ${w(-190)},-190L${w(190)},190C34,202 -34,202 ${-w(190)},190z`;
+    const w = meatW, meat = `M${-w(-190)},-190C-60,-204 60,-204 ${w(-190)},-190L${w(190)},190C34,202 -34,202 ${-w(190)},190z`;
     const layers = Array.from({ length: 13 }, (_, i) => { const y = -176 + i * 29, x = w(y) + (i % 2 ? 5 : 1); return `<path d="M${-x},${y}Q0,${y + 17} ${x},${y}L${x - 3},${y + 24}Q0,${y + 42} ${-x + 3},${y + 24}z" fill="${['#a9552a', '#8f4220', '#b8622f', '#9a4a25'][i % 4]}"/>`; }).join('');
-    const marks = Array.from({ length: 24 }, (_, i) => { const x = -240 + (i % 6) * 40 + r() * 16, y = -170 + Math.floor(i / 6) * 90 + r() * 46, p = `q${9 + r() * 8},7 ${18 + r() * 10},2`; return `M${x.toFixed(0)},${y.toFixed(0)}${p}M${(x + 240).toFixed(0)},${y.toFixed(0)}${p}`; }).join('');
     return `<g transform="translate(124 366) scale(.84)"><g filter="url(#hp)"><rect x="-112" y="222" width="196" height="18" rx="6" fill="#aab2b5"/><rect x="-70" y="240" width="140" height="130" fill="#6d777b"/></g>
       <g filter="url(#hp)"><rect x="-114" y="-226" width="26" height="450" rx="5" fill="#596368"/></g>${[0, 1, 2, 3].map(i => `<rect class="hkGrill" style="--i:${i}" x="-109" y="${-205 + i * 106}" width="16" height="88" rx="4" fill="#ff6a2a"/>`).join('')}
       <path d="M4,-246V232" stroke="#cfd6d8" stroke-width="8"/><ellipse cx="4" cy="208" rx="66" ry="13" fill="#c3cacc"/>
-      <g transform="translate(4 0)"><clipPath id="hkMeat"><path d="${meat}"/></clipPath><g filter="url(#hp)"><path d="${meat}" fill="#8f4220"/>${layers}</g>
-        <g clip-path="url(#hkMeat)"><path class="hkSpin" d="${marks}" fill="none" stroke="#4b1d0d" stroke-width="8" stroke-linecap="round" opacity=".75"/><rect x="-90" y="-210" width="46" height="420" fill="#ff8a3c" opacity=".3"/><rect x="40" y="-210" width="60" height="420" fill="#1c0803" opacity=".35"/></g>
+      <g transform="translate(4 0)"><g filter="url(#hp)"><path d="${meat}" fill="#8f4220"/>${layers}</g>
+        <path class="hkSpin" d="${marks(0)}" fill="none" stroke="#4b1d0d" stroke-width="8" stroke-linecap="round" opacity=".75"/><path d="M-79,-188Q-62,-198 -44,-199L-28,197Q-40,196 -50,188z" fill="#ff8a3c" opacity=".3"/><path d="M79,-188Q62,-198 40,-199L25,197Q40,196 50,188z" fill="#1c0803" opacity=".35"/>
         <path d="M-17,-203Q0,-232 17,-203z" fill="#d8402c"/><circle cy="-224" r="6" fill="#4f8a3a"/></g></g>`;
   }
   function screen() { // vieille télé au milieu : elle montre le mot important
@@ -76,7 +85,7 @@ const Hack = (() => {
     <div class="hkWait">INCOMING SIGNAL...</div>
     <div class="hkNova"><div class="eye"><i></i></div><p></p></div>
     <div class="hkCount"><div class="eye"><i></i></div><b></b></div>`;
-  const q = s => root.querySelector(s), show = q('#hkShow'), line = q('.hkLine'), snow = q('.hkSnow'), count = q('.hkCount b'), nova = q('.hkNova p');
+  const q = s => root.querySelector(s), show = q('#hkShow'), line = q('.hkLine'), snow = q('.hkSnow'), count = q('.hkCount b'), nova = q('.hkNova p'), spin = q('.hkSpin');
   snow.width = 240; snow.height = 135; const sx = snow.getContext('2d'), dots = sx.createImageData(240, 135);
   let lastPhase = '', lastLine = -1, lastCount = '', timer = 0, frame = 0;
 
@@ -87,6 +96,7 @@ const Hack = (() => {
     const phase = phaseAt(t);
     if (phase !== lastPhase) { lastPhase = phase; root.className = phase ? 'on ' + phase : ''; }
     if (!phase) return;
+    if (phase.startsWith('live')) spin.setAttribute('d', marks(t));
     const s = snowAt(t); snow.style.opacity = s.toFixed(2);
     if (s > .02 && ++frame % 2) { const d = dots.data; for (let i = 0; i < d.length; i += 4) { const v = 25 + Math.random() * 85; d[i] = v * .75; d[i + 1] = v; d[i + 2] = v * .9; d[i + 3] = 255; } sx.putImageData(dots, 0, 0); }
     const i = R.lines.findLastIndex(l => t >= l.at), l = R.lines[i];
@@ -109,6 +119,7 @@ const Hack = (() => {
     }
   }
   return {
+    parts: { wall, kebab, marks, tallBody, smallBody, crate, poster, map }, // dessins réutilisés par les deux fins (final.js)
     start(elapsed) { this.stop(); const f = () => draw(elapsed()); f(); timer = setInterval(f, 50); }, // elapsed() : secondes depuis le début de la scène
     stop() { clearInterval(timer); lastPhase = ''; lastLine = -1; lastCount = ''; root.className = ''; line.textContent = count.textContent = nova.textContent = ''; show.innerHTML = ''; },
   };

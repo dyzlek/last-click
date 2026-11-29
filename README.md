@@ -19,6 +19,7 @@ Tout s'enchaîne automatiquement après le diaporama :
 5. **La Résistance** pirate l'écran et donne les règles
 6. **Le jeu** : mot de passe, questions, boîtes, phrase secrète. Après chaque niveau, une scène de NOVA (environ 30 s)
    arrête le chrono, avec une image différente sur chaque écran, une réponse commune (YES ou NO) et un message à dire ensemble
+7. **La fin** : la Résistance fait la fête (kebab et saltos), suivie des crédits animés, ou NOVA supprime internet avant « NO SIGNAL »
 
 ## Les ordinateurs
 
@@ -75,4 +76,4 @@ les fichiers intermédiaires ne sont pas dans le dépôt.
 
 ## Crédits
 
-Musique de la victoire : « Inspiring Teaser » de Rafael Krux ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), modifiée. Autres sons : [jeu/CREDITS.txt](jeu/CREDITS.txt). Photos : [diaporama/img/CREDITS.txt](diaporama/img/CREDITS.txt). Voix : ElevenLabs.
+Musique de la victoire : « Inspiring Teaser » de Rafael Krux ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), modifiée. Musique des crédits : « Color Your Night » (Persona 3 Reload, © ATLUS), absente du dépôt. Autres sons : [jeu/CREDITS.txt](jeu/CREDITS.txt). Photos : [diaporama/img/CREDITS.txt](diaporama/img/CREDITS.txt). Voix : ElevenLabs.

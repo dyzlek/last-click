@@ -70,9 +70,16 @@ Déroulé automatique
        1. La classe dit tous ensemble : "NOVA, return control to humans." Pas assez fort : "Louder, humans!"
        2. Réussi : le game master clique sur WIN. Le jeu n'écoute pas la classe, rien n'est automatique.
           Le chrono tourne encore : s'il arrive à 0, c'est la défaite.
-       3. NOVA s'éteint, puis la musique de la victoire démarre (environ 1 min 30 en tout). Elle baisse
-          au bout de 35 s, pour pouvoir parler. Changer d'étape l'arrête.
+       3. NOVA s'éteint, puis la Résistance fait la fête en musique pendant 1 min 30 : kebab, saltos et photo
+          finale. Les crédits suivent (environ 1 min 30), calés sur le drop de la musique. NOVA revient à la fin, puis
+          "THE END" reste affiché : attendre ce moment avant de parler. Changer d'étape arrête tout.
+          La fête et les crédits sont une vidéo. Après un changement, il faut la refaire : voir atelier/A LIRE.txt.
+          Pour la regarder sans le jeu, avec le son : jeu/prive/victoire-complete.mp4 (ne pas la mettre en ligne).
+          Textes et dessins des crédits : public/credits.js. Leur musique n'est pas sur GitHub : sur un autre PC,
+          copier aussi jeu/prive/generique.mp3 (clé USB). Sans ce fichier, les crédits sont muets.
        4. A : "You did it!" B : "You saved the internet. Thank you!" Puis le débriefing (environ 3 min).
+   - Défaite (chrono à 0 ou LOSE) : NOVA parle pendant environ 1 minute (la Résistance est en prison, internet est supprimé),
+     puis "NO SIGNAL". Ensuite, A : "Oh no. We lost." B : "Here is the solution." Puis le débriefing.
    - Voix des résistants et du décompte (ElevenLabs) : pour les changer, voir atelier/VOIX A FAIRE.txt.
    - START passe cette scène et lance le jeu tout de suite. "Arrivée" la relance depuis le début.
    - Avant de commencer, prévenir la classe : scènes qui font peur, sons forts et images qui bougent.

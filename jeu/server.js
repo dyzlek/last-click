@@ -339,6 +339,10 @@ async function handle(req, res) {
     if (!codeOk(req, b.code)) return json(res, 403, { ok: false, msg: 'Bad code' });
     const ok = b.action === 'check' || control(b.action, b); broadcast(); return json(res, 200, { ok });
   }
+  if (p === '/generique.mp3') { // musique commerciale des crédits : jamais par le lien internet ni sur le réseau
+    if (!isLocal(req)) { res.writeHead(404); return res.end('Not found'); }
+    return serveFile(req, res, path.join(__dirname, 'prive'), 'generique.mp3');
+  }
   if (p.startsWith('/diaporama/')) return serveFile(req, res, DIA, p.slice('/diaporama/'.length) || 'index.html');
   if (p === '/control') return serveFile(req, res, PUB, 'gm.html');
   if (p === '/remote') return serveFile(req, res, PUB, 'control.html');

@@ -21,6 +21,10 @@ jeu/atelier/morceaux/
 jeu/atelier/news.wav
 jeu/atelier/news-propre.mp4
 
+# Musique commerciale des crédits (© ATLUS) : reste sur ce PC, jamais sur GitHub
+jeu/atelier/sources/color-your-night.mp3
+jeu/prive/
+
 # Divers
 node_modules/
 *.log

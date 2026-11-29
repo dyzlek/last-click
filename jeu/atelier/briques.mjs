@@ -23,7 +23,7 @@ function trim(b, th = .012) { // enlève le silence au début et à la fin
 }
 // Coupe un enregistrement en phrases. ElevenLabs raccourcit les pauses (parfois plus courtes qu'à l'intérieur d'une phrase) :
 // parmi toutes les coupes possibles, on garde celle où la durée de chaque morceau colle le mieux à la longueur de son texte,
-// avec une préférence pour les longues pauses.
+// avec une préférence pour les longues pauses. Une longue pause au milieu d'une phrase sans ponctuation coûte cher.
 export function split(b, texts) {
   b = norm(b, -2);
   const w = n(.01), len = b[0].length, count = texts.length, gaps = []; let start = -1, seen = false;
@@ -37,7 +37,9 @@ export function split(b, texts) {
   const speech = (i, j) => { let t = 0; for (let k = i; k <= j; k++) t += to[k] - from[k]; return t; }; // sans les pauses internes
   const typical = gaps.map(([x, y]) => (y - x) / SR).sort((x, y) => y - x)[Math.floor((count - 1) / 2)];
   // two[j] : les deux meilleures façons de finir la phrase en cours sur le morceau j
-  const fit = (k, x, y) => Math.log(speech(x, y) / (rate * size[k])) ** 2, pause = y => y === gaps.length ? 0 : -.12 * Math.log((gaps[y][1] - gaps[y][0]) / SR / typical);
+  const marks = texts.map(t => (t.trim().slice(0, -1).match(/[,.!?:;]/g) || []).length);
+  const inside = (k, x, y) => gaps.slice(x, y).map(([a, z]) => (z - a) / SR).sort((a, z) => z - a).slice(marks[k]).reduce((t, s) => t + .3 * s / typical, 0);
+  const fit = (k, x, y) => Math.log(speech(x, y) / (rate * size[k])) ** 2 + inside(k, x, y), pause = y => y === gaps.length ? 0 : -.12 * Math.log((gaps[y][1] - gaps[y][0]) / SR / typical);
   let two = gaps.map((_, y) => [{ cost: fit(0, 0, y) + pause(y), ends: [y] }]);
   if (count === 1) two = [...gaps.map(() => []), [{ cost: 0, ends: [gaps.length] }]];
   for (let k = 1; k < count; k++) {
@@ -78,10 +80,10 @@ export function speak(file, texts) { // [phrases, true si vraie voix ElevenLabs]
 
 /* ───── la Résistance : voix masquée dans un talkie-walkie, mais qu'on comprend ───── */
 const RADIO = 'highpass=f=260,highpass=f=220,lowpass=f=3900,equalizer=f=2300:t=q:w=1:g=4,acompressor=threshold=-24dB:ratio=5:attack=3:release=80:makeup=3';
-export function resistance() {
+export function resistance(all = R.lines, num = '') { // num : numéro du fichier (« 2 » : resistant-a2.mp3)
   const out = [];
   for (const who of ['A', 'B']) {
-    const lines = R.lines.filter(l => l.who === who), [parts, real] = speak(`resistant-${who.toLowerCase()}.mp3`, lines.map(l => l.text.replace(/[“”]/g, '').replace('’', "'")));
+    const lines = all.filter(l => l.who === who), [parts, real] = speak(`resistant-${who.toLowerCase()}${num}.mp3`, lines.map(l => l.text.replace(/[“”]/g, '').replace('’', "'")));
     lines.forEach((line, i) => {
       let v = parts[i];
       // ElevenLabs : les deux voix ont la même hauteur (140 Hz), on les écarte un peu ; Windows : A grave, B presque naturelle
@@ -94,6 +96,13 @@ export function resistance() {
     });
   }
   return out.sort((a, b) => a.at - b.at);
+}
+
+// les deux fins : toutes les phrases des résistants sont dans resistant-a2.mp3 et resistant-b2.mp3 (la victoire, puis la défaite)
+export const E = createRequire(import.meta.url)('../public/ending.js');
+export function finale(which) {
+  const all = ['win', 'lose'].flatMap(end => E[end].lines.map(l => ({ ...l, end })));
+  return resistance(all, '2').filter(l => l.end === which);
 }
 
 /* ───── NOVA : voix nette au centre, doublée plus grave, décalée à gauche et à droite, dans un grand espace ───── */
