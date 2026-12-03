@@ -32,3 +32,6 @@ Thumbs.db
 desktop.ini
 .DS_Store
 ~$*
+
+# Version GitHub Pages, refaite par jeu/pages/construire.js
+_site/

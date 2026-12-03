@@ -43,6 +43,13 @@ node jeu/server.js
 
 Le code du game master est créé au premier lancement, dans `jeu/code.txt`.
 
+**Sans rien installer (GitHub Pages) :** la version en ligne tourne entièrement dans le navigateur, sur un seul PC.
+Elle est publiée à chaque envoi sur `main` (`.github/workflows/pages.yml`), à l'adresse `https://dyzlek.github.io/last-click/`.
+Chaque écran s'ouvre dans un onglet ou une fenêtre du même navigateur : `index.html` (choix du rôle), `dev.html` (tous les écrans),
+`remote.html` (télécommande), `control.html` (game master). Sans serveur, rien ne passe d'un PC à l'autre : ni caméras, ni micro,
+et les réponses sont lisibles dans le code de la page. Pour la vraie partie sur plusieurs PC, garder `node jeu/server.js`.
+Pour l'essayer en local : `node jeu/pages/construire.js`, puis ouvrir le dossier `_site` avec un petit serveur web.
+
 **Plusieurs PC, réseaux différents :** installer [ngrok](https://ngrok.com), relier son compte, puis lancer `jeu/LANCER.bat`.
 
 **Plusieurs PC, même réseau :** il faut un certificat HTTPS, sinon les navigateurs bloquent la caméra et le micro.
@@ -60,7 +67,8 @@ Lancer ensuite `jeu/LANCER-LOCAL.bat`. Toutes les étapes sont dans [MODE D'EMPL
 | Dossier | Contenu |
 | --- | --- |
 | `diaporama/` | L'exposé et le réveil de NOVA |
-| `jeu/server.js`, `jeu/ws.js` | Le serveur, sans dépendance |
+| `jeu/server.js`, `jeu/ws.js`, `jeu/regles.js` | Le serveur, sans dépendance, et les règles de la partie (réponses, chrono) |
+| `jeu/pages/` | La version GitHub Pages : le faux serveur dans le navigateur et le script qui fabrique le site |
 | `jeu/public/` | Les écrans du jeu, les sons et les vidéos |
 | `jeu/atelier/` | Les scripts qui fabriquent les sons et la vidéo (Node, ffmpeg et Chrome) |
 
