@@ -30,6 +30,18 @@ button:hover { background: rgba(255,255,255,.08); }
 button.go { background: #ff3340; border-color: #ff3340; color: #fff; }
 button[hidden] { display: none; }
 
+/* téléphone (écran tactile ou petit) : la barre se replie en un bouton ☰, la vignette passe en haut à droite */
+#menu { display: none; }
+body.compact #menu { display: block; height: 40px; padding: 0 14px; font-size: 15px; }
+body.compact:not(.open) #bar > :not(#menu) { display: none; }
+body.compact #bar { left: 8px; bottom: 8px; transform: none; max-width: calc(100vw - 16px); justify-content: flex-start; }
+body.compact.calm #bar { opacity: .55; }
+body.compact.open #bar { opacity: 1; }
+body.compact button { height: 38px; font-size: 14px; }
+body.compact .screen.small { top: 8px; bottom: auto; right: 8px; width: 34vw; height: calc(34vw * 768 / 1366); }
+body.compact .screen.small::after { content: 'Toucher pour agrandir'; opacity: 1; font-size: 11px; }
+body.compact #help { right: 8px; top: auto; bottom: 60px; width: min(300px, calc(100vw - 16px)); }
+
 #help { position: fixed; right: 16px; top: 16px; z-index: 6; width: 300px; padding: 14px 16px; border-radius: 12px; background: rgba(23,24,28,.94); border: 1px solid rgba(255,255,255,.12);
   font-size: 14px; line-height: 1.5; color: #a3a09a; display: none; }
 #help.on { display: block; }
@@ -47,6 +59,7 @@ button[hidden] { display: none; }
 <div class="screen hidden" id="sPc"><iframe id="fPc" title="PC énigmes" allow="autoplay"></iframe></div>
 
 <div id="bar">
+  <button id="menu">☰ Commandes</button>
   <b class="clock" id="clock">17:00</b><b id="stage"></b>
   <button class="go" data-do="talk">▶ Commencer l'exposé</button>
   <button data-do="prev" title="Flèche gauche">◀</button><button data-do="next" title="Flèche droite ou Espace">Diapo suivante ▶</button>
@@ -150,9 +163,14 @@ setInterval(() => {
 }, 250);
 
 window.lcCam = null; // webcam d'essai, lue directement par les scènes de NOVA (eyes.js)
+// téléphone : pas de souris pour faire revenir la barre, elle se replie en un bouton
+const compact = () => document.body.classList.toggle('compact', matchMedia('(pointer: coarse)').matches || innerWidth < 900 || innerHeight < 500);
+compact(); addEventListener('resize', compact);
 $('#bar').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'menu') { document.body.classList.toggle('open'); b.textContent = document.body.classList.contains('open') ? '✕' : '☰ Commandes'; return; }
   const d = b.dataset.do;
+  if (!['help', 'cam', 'prev', 'next'].includes(d)) { document.body.classList.remove('open'); $('#menu').textContent = '☰ Commandes'; }
   if (d === 'talk') control('stage', { stage: 'talk' });
   if (['prev', 'next', 'start', 'skip', 'reset'].includes(d)) { if (d === 'reset' && !confirm('Tout recommencer ?')) return; control(d); }
   if (d === 'win' || d === 'lose') control('stage', { stage: d });
