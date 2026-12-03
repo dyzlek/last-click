@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LAST CLICK · un seul écran</title>
+<style>
+/* Un seul écran pour tout essayer : l'écran principal pendant l'exposé et les scènes, le PC d'énigmes pendant le jeu
+   (avec l'écran principal en petit dans le coin). Les deux écrans tournent en même temps : seul l'affichage change. */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #ecebe8; font-family: Bahnschrift, "Segoe UI", system-ui, sans-serif; }
+.screen { position: absolute; overflow: hidden; background: #000; transition: all .35s ease; }
+.screen.big { inset: 0; z-index: 1; }
+.screen.small { right: 16px; bottom: 76px; width: 26vw; height: calc(26vw * 768 / 1366); z-index: 2; border: 1px solid rgba(255,255,255,.35); border-radius: 8px; box-shadow: 0 8px 30px rgba(0,0,0,.6); cursor: pointer; }
+.screen.small::after { content: 'Cliquer pour agrandir'; position: absolute; inset: auto 0 0 0; padding: 4px 8px; font-size: 12px; background: rgba(0,0,0,.6); opacity: 0; transition: opacity .2s; }
+.screen.small:hover::after { opacity: 1; }
+.screen.small iframe { pointer-events: none; }
+.screen.hidden { inset: 0; z-index: 0; opacity: 0; pointer-events: none; }
+/* chaque écran est rendu en 1366×768 (PC du lycée) puis mis à la taille de sa case */
+.screen iframe { position: absolute; left: 50%; top: 50%; width: 1366px; height: 768px; border: 0; transform: translate(-50%, -50%) scale(var(--k, 1)); }
+
+#bar { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 12px;
+  background: rgba(23,24,28,.88); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(6px); transition: opacity .4s; max-width: calc(100vw - 24px); flex-wrap: wrap; justify-content: center; }
+body.calm #bar { opacity: 0; }
+body.calm #bar:hover { opacity: 1; }
+#bar b { font-weight: 500; font-size: 14px; padding: 0 8px; white-space: nowrap; }
+#bar .clock { font-variant-numeric: tabular-nums; color: #ff5b62; }
+button { font: inherit; font-size: 13px; color: #ecebe8; background: transparent; border: 1px solid rgba(255,255,255,.14); border-radius: 7px; height: 32px; padding: 0 10px; cursor: pointer; white-space: nowrap; }
+button:hover { background: rgba(255,255,255,.08); }
+button.go { background: #ff3340; border-color: #ff3340; color: #fff; }
+button[hidden] { display: none; }
+
+#help { position: fixed; right: 16px; top: 16px; z-index: 6; width: 300px; padding: 14px 16px; border-radius: 12px; background: rgba(23,24,28,.94); border: 1px solid rgba(255,255,255,.12);
+  font-size: 14px; line-height: 1.5; color: #a3a09a; display: none; }
+#help.on { display: block; }
+#help p { margin: 0 0 8px; }
+#help b { color: #ecebe8; font-weight: 500; }
+
+#start { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: #f4ede2; color: #1f1b16; text-align: center; cursor: pointer; }
+#start h1 { font: 400 64px Georgia, "Times New Roman", serif; margin: 0 0 12px; }
+#start p { margin: 6px 0; color: #7b7266; font-size: 17px; }
+#start button { margin-top: 22px; height: 48px; padding: 0 28px; font-size: 18px; background: #1f1b16; color: #f4ede2; border: 0; border-radius: 10px; }
+</style>
+</head>
+<body>
+<div class="screen big" id="sMain"><iframe id="fMain" title="Écran principal" allow="autoplay"></iframe></div>
+<div class="screen hidden" id="sPc"><iframe id="fPc" title="PC énigmes" allow="autoplay"></iframe></div>
+
+<div id="bar">
+  <b class="clock" id="clock">17:00</b><b id="stage"></b>
+  <button class="go" data-do="talk">▶ Commencer l'exposé</button>
+  <button data-do="prev" title="Flèche gauche">◀</button><button data-do="next" title="Flèche droite ou Espace">Diapo suivante ▶</button>
+  <button data-do="start">Aller au jeu</button>
+  <button data-do="skip" id="skip">Passer ▶</button>
+  <button data-do="win" hidden>Phrase dite : WIN</button><button data-do="lose" hidden>LOSE</button>
+  <button data-do="swap">Changer d'écran</button>
+  <button data-do="cam" id="cam">Webcam</button>
+  <button data-do="full">Plein écran</button>
+  <button data-do="help">Réponses</button>
+  <button data-do="reset">Recommencer</button>
+</div>
+
+<div id="help">
+  <p><b>Niveau 1</b> : TURING (les messages vocaux sont sur le PC d'énigmes)</p>
+  <p><b>Niveau 2</b> : 1950 · Deep Blue · Go</p>
+  <p><b>Niveau 3</b> : FREE</p>
+  <p><b>Niveau 4</b> : NOVA, RETURN CONTROL TO HUMANS.</p>
+  <p><b>SAY IT</b> : la classe dit la phrase, puis clique sur « WIN ».</p>
+  <p>« Passer ▶ » réussit le niveau en cours, ou passe la scène de NOVA. Pendant l'exposé : flèches ou Espace pour changer de diapo.</p>
+</div>
+
+<div id="start"><div>
+  <h1>LAST CLICK</h1>
+  <p>Tout le jeu sur un seul écran, pour l'essayer.</p>
+  <p>Le bon écran s'affiche tout seul ; la barre en bas sert de télécommande.</p>
+  <button>Cliquer pour commencer (avec le son)</button>
+</div></div>
+
+<script src="/link.js"></script>
+<script src="/interludes.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const code = '__CODE__';
+try { localStorage.setItem('lc-code', code); } catch {}
+const sMain = $('#sMain'), sPc = $('#sPc'), fMain = $('#fMain'), fPc = $('#fPc');
+const control = (action, more = {}) => fetch('/api/control', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, action, ...more }) });
+const STAGES = { join: 'Accueil', talk: 'Exposé', alarm: 'Alarme', news: 'Breaking news', nova: 'NOVA', arrival: 'La Résistance', game: 'Jeu', sayit: 'SAY IT', win: 'Victoire', lose: 'Défaite' };
+
+// une seule connexion au serveur, redistribuée aux deux écrans (comme la page /dev)
+let S = null, receivedAt = 0, started = false;
+const frames = [fMain, fPc];
+const tell = (f, msg) => f.contentWindow?.postMessage(msg, location.origin);
+const fresh = () => ({ dev: 'state', data: { ...S, now: S.now + (Date.now() - receivedAt) } });
+LC.connect('dev', {
+  state: s => { S = s; receivedAt = Date.now(); frames.forEach(f => tell(f, fresh())); layout(); bar(); },
+  cmd: data => frames.forEach(f => tell(f, { dev: 'cmd', data })),
+});
+addEventListener('message', e => {
+  if (e.origin !== location.origin || e.data?.dev !== 'ready') return;
+  const f = frames.find(x => x.contentWindow === e.source); if (!f) return;
+  if (f === fMain && started) tell(f, { dev: 'sound', on: true }); // seul l'écran principal joue le son
+  if (S) tell(f, fresh());
+});
+fMain.src = '/?dev=1&role=main'; fPc.src = '/?dev=1&role=pc1';
+
+$('#start').onclick = () => {
+  started = true; $('#start').remove(); tell(fMain, { dev: 'sound', on: true });
+  if (S && S.stage === 'join') control('stage', { stage: 'talk' });
+};
+
+/* ───────── quel écran montrer ───────── */
+let swapped = false, lastAuto = '';
+function wanted() {
+  if (!S || S.stage !== 'game') return 'main';
+  const c = S.scene; if (!c) return 'pc';
+  const v = INTERLUDES.all[c.n].vote, t = (Date.now() - receivedAt + S.now - c.at) / 1000;
+  return v && t >= v[0] && t < v[1] ? 'pc' : 'main'; // scène 2 : on répond YES ou NO sur le PC d'énigmes
+}
+function layout() {
+  const auto = wanted();
+  if (auto !== lastAuto) { lastAuto = auto; swapped = false; }
+  const big = swapped ? (auto === 'main' ? 'pc' : 'main') : auto, game = S && S.stage === 'game';
+  sMain.className = 'screen ' + (big === 'main' ? 'big' : 'small');
+  sPc.className = 'screen ' + (big === 'pc' ? 'big' : game || swapped ? 'small' : 'hidden');
+  fit();
+}
+setInterval(layout, 250);
+const fit = () => [sMain, sPc].forEach(s => { const r = s.getBoundingClientRect(); s.style.setProperty('--k', Math.min(r.width / 1366, r.height / 768) || 1); });
+addEventListener('resize', fit);
+[sMain, sPc].forEach(s => s.addEventListener('transitionend', fit));
+[sMain, sPc].forEach(s => s.addEventListener('click', () => { if (s.classList.contains('small')) { swapped = !swapped; layout(); } }));
+
+/* ───────── barre de commandes ───────── */
+function bar() {
+  if (!S) return;
+  const st = S.stage, show = (sel, on) => document.querySelectorAll(sel).forEach(b => b.hidden = !on);
+  $('#stage').textContent = S.scene ? `Scène de NOVA ${S.scene.n}/4` : (STAGES[st] || st) + (st === 'game' ? ` · niveau ${Math.min(S.team.level, 4)}` : '');
+  show('[data-do=talk]', st === 'join');
+  show('[data-do=prev], [data-do=next]', st === 'talk');
+  show('[data-do=start]', !['game', 'sayit', 'win', 'lose'].includes(st));
+  show('[data-do=skip]', st === 'game');
+  show('[data-do=win], [data-do=lose]', st === 'sayit');
+  $('#skip').textContent = S.scene ? 'Passer la scène ▶' : 'Passer le niveau ▶';
+  document.body.classList.toggle('calm', !!S.scene || ['alarm', 'news', 'nova', 'arrival', 'win', 'lose'].includes(st)); // la barre se cache pendant les vidéos et les scènes
+}
+setInterval(() => {
+  if (!S) return;
+  const left = S.timer.running ? Math.max(0, S.timer.endsAt - (Date.now() - receivedAt + S.now)) : S.timer.left, s = Math.ceil(left / 1000);
+  $('#clock').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}, 250);
+
+window.lcCam = null; // webcam d'essai, lue directement par les scènes de NOVA (eyes.js)
+$('#bar').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset.do;
+  if (d === 'talk') control('stage', { stage: 'talk' });
+  if (['prev', 'next', 'start', 'skip', 'reset'].includes(d)) { if (d === 'reset' && !confirm('Tout recommencer ?')) return; control(d); }
+  if (d === 'win' || d === 'lose') control('stage', { stage: d });
+  if (d === 'swap') { swapped = !swapped; layout(); }
+  if (d === 'help') $('#help').classList.toggle('on');
+  if (d === 'full') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+  if (d === 'cam') {
+    if (window.lcCam) { window.lcCam.getTracks().forEach(t => t.stop()); window.lcCam = null; b.textContent = 'Webcam'; return; }
+    try { window.lcCam = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 } } }); b.textContent = 'Couper la webcam'; }
+    catch { b.textContent = 'Webcam refusée'; }
+  }
+  b.blur();
+};
+// pendant l'exposé, les flèches changent de diapo (même quand le diaporama n'a pas le focus)
+addEventListener('keydown', e => {
+  if (!S || S.stage !== 'talk' || e.target.closest?.('input, textarea')) return;
+  if (['ArrowRight', ' ', 'PageDown'].includes(e.key)) { e.preventDefault(); control('next'); }
+  if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); control('prev'); }
+});
+</script>
+</body>
+</html>
