@@ -191,10 +191,10 @@ async function handle(req, res) {
   if (p.startsWith('/diaporama/')) return serveFile(req, res, DIA, p.slice('/diaporama/'.length) || 'index.html');
   if (p === '/control') return serveFile(req, res, PUB, 'gm.html');
   if (p === '/remote') return serveFile(req, res, PUB, 'control.html');
-  if (p === '/dev') { // tous les écrans sur une page : réservé au PC qui fait tourner le serveur
+  if (p === '/dev' || p === '/solo') { // tous les écrans sur une page, ou tout sur un seul écran : réservé au PC qui fait tourner le serveur
     if (!isLocal(req)) { res.writeHead(404); return res.end('Not found'); }
     res.writeHead(200, { 'Content-Type': TYPES['.html'], 'Cache-Control': 'no-store' });
-    return res.end(fs.readFileSync(path.join(__dirname, 'dev.html'), 'utf8').replaceAll('__CODE__', CODE.replace(/[^\w-]/g, '')));
+    return res.end(fs.readFileSync(path.join(__dirname, p.slice(1) + '.html'), 'utf8').replaceAll('__CODE__', CODE.replace(/[^\w-]/g, '')));
   }
   return serveFile(req, res, PUB, p === '/' ? 'index.html' : p.slice(1));
 }
@@ -250,7 +250,8 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log('\n  LAST CLICK est lancé.\n');
   console.log(`  Ce PC (projecteur)  : http://localhost:${PORT}`);
   console.log(`  Code game master    : ${CODE}`);
-  console.log(`  Mode dev            : http://localhost:${PORT}/dev   (sur ce PC seulement)\n`);
+  console.log(`  Mode dev            : http://localhost:${PORT}/dev   (sur ce PC seulement)`);
+  console.log(`  Tout sur un écran   : http://localhost:${PORT}/solo  (sur ce PC seulement)\n`);
   if (INTERNET) return openTunnel();
   addresses().forEach(ip => {
     const base = tls ? `https://${ip}:${SPORT}` : `http://${ip}:${PORT}`;

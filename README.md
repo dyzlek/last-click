@@ -39,13 +39,14 @@ node jeu/server.js
 ```
 
 - Écran principal : http://localhost:8080
+- Essayer seul, tout sur un seul écran (le bon écran s'affiche tout seul) : http://localhost:8080/solo
 - Essayer seul, avec tous les écrans sur une page : http://localhost:8080/dev
 
 Le code du game master est créé au premier lancement, dans `jeu/code.txt`.
 
 **Sans rien installer (GitHub Pages) :** la version en ligne tourne entièrement dans le navigateur, sur un seul PC.
 Elle est publiée à chaque envoi sur `main` (`.github/workflows/pages.yml`), à l'adresse `https://dyzlek.github.io/last-click/`.
-Chaque écran s'ouvre dans un onglet ou une fenêtre du même navigateur : `index.html` (choix du rôle), `dev.html` (tous les écrans),
+Pour essayer : `solo.html`, tout sur un seul écran. Chaque écran peut aussi s'ouvrir dans un onglet du même navigateur : `index.html` (choix du rôle), `dev.html` (tous les écrans),
 `remote.html` (télécommande), `control.html` (game master). Sans serveur, rien ne passe d'un PC à l'autre : ni caméras, ni micro,
 et les réponses sont lisibles dans le code de la page. Pour la vraie partie sur plusieurs PC, garder `node jeu/server.js`.
 Pour l'essayer en local : `node jeu/pages/construire.js`, puis ouvrir le dossier `_site` avec un petit serveur web.
